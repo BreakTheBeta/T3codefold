@@ -85,3 +85,4 @@ export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
 export * from "./gamingHud.ts";
 export * from "./factory.ts";
+export * from "./herdrConnect.ts";

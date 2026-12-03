@@ -9,8 +9,9 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import type { EnvironmentId, FactoryCard, FactoryStatus, ThreadId } from "@t3tools/contracts";
 import * as LocalAuthentication from "expo-local-authentication";
+import { msg, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
-import { Linking, TextInput, View, type TextInputInstance } from "react-native";
+import { Linking, ScrollView, TextInput, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
@@ -41,9 +42,10 @@ async function confirmOutwardDecision(): Promise<string | null> {
 
 export function FactoryPin() {
   const navigation = useNavigation();
+  const m = useMessages();
   return (
     <View className="px-4 py-2">
-      <Button label="Factory" onPress={() => navigation.navigate("Factory", {})} />
+      <Button label={m(msg("Herdr Connect"))} onPress={() => navigation.navigate("Factory", {})} />
     </View>
   );
 }
@@ -51,72 +53,91 @@ export function FactoryPin() {
 export function FactoryRouteScreen({
   route,
 }: StaticScreenProps<{ readonly environmentId?: EnvironmentId; readonly cardId?: string }>) {
-  const [backend, setBackend] = useState<"t3" | "herdr">("t3");
+  const destination = route.params ?? {};
   return (
-    <View className="flex-1">
-      <View className="flex-row gap-2 px-4 py-2">
-        <Button
-          label="T3 Factory"
-          tone={backend === "t3" ? "primary" : "secondary"}
-          onPress={() => setBackend("t3")}
-        />
-        <Button
-          label="Herdr Core"
-          tone={backend === "herdr" ? "primary" : "secondary"}
-          onPress={() => setBackend("herdr")}
-        />
-      </View>
-      {backend === "herdr" ? (
-        <HerdrFactoryScreen />
-      ) : (
-        <FactoryScreen
-          key={`${route.params.environmentId ?? ""}:${route.params.cardId ?? ""}`}
-          destination={route.params}
-        />
-      )}
-    </View>
+    <FactoryWorkspace
+      key={`${destination.environmentId ?? ""}:${destination.cardId ?? ""}`}
+      destination={destination}
+    />
   );
 }
 
-function FactoryScreen({
+function FactoryWorkspace({
   destination,
 }: {
   readonly destination: { readonly environmentId?: EnvironmentId; readonly cardId?: string };
 }) {
+  const m = useMessages();
   const { environments } = useEnvironments();
   const [selected, setSelected] = useState<EnvironmentId | null>(null);
+  const [backend, setBackend] = useState<"t3" | "herdr" | null>(null);
   const { environment, cardId } = selectFactoryTarget(environments, selected, destination);
+  const activeBackend =
+    backend ?? (destination.cardId || destination.environmentId ? "t3" : "herdr");
   return (
-    <SettingsScreen title="Factory">
-      <View className="flex-1 overflow-hidden">
-        <View pointerEvents="none" className="absolute inset-0 overflow-hidden bg-screen">
-          <ThreadCanvasBackdrop />
-        </View>
-        <ScreenScrollViewSurface value="bg-transparent">
-          <View className="flex-row flex-wrap gap-2 border-b border-border-subtle bg-card px-4 py-3">
-            {environments.map((e) => (
-              <Button
-                key={e.environmentId}
-                label={e.label}
-                tone={environment?.environmentId === e.environmentId ? "primary" : "secondary"}
-                onPress={() => setSelected(e.environmentId)}
-              />
-            ))}
+    <SettingsScreen title={m(msg("Herdr Connect"))}>
+      <View className="flex-row flex-wrap gap-2 px-4 py-2">
+        <Button
+          label={m(msg("Herdr Core"))}
+          tone={activeBackend === "herdr" ? "primary" : "secondary"}
+          controllerSelected={activeBackend === "herdr"}
+          onPress={() => setBackend("herdr")}
+        />
+        <Button
+          label={m(msg("T3 Factory"))}
+          tone={activeBackend === "t3" ? "primary" : "secondary"}
+          controllerSelected={activeBackend === "t3"}
+          onPress={() => setBackend("t3")}
+        />
+      </View>
+      {environments.length > 1 || (!environment && environments.length === 1) ? (
+        <ScrollView
+          horizontal
+          className="max-h-16 grow-0"
+          contentContainerStyle={{
+            alignItems: "center",
+            gap: 8,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+          }}
+          showsHorizontalScrollIndicator={false}
+        >
+          {environments.map((env) => (
+            <Button
+              key={env.environmentId}
+              label={env.label}
+              size="compact"
+              tone={environment?.environmentId === env.environmentId ? "primary" : "secondary"}
+              controllerSelected={environment?.environmentId === env.environmentId}
+              onPress={() => setSelected(env.environmentId)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      {!environment ? (
+        <Text className="p-5 text-foreground-muted">
+          {m(msg("Connect a T3 Code environment to continue."))}
+        </Text>
+      ) : activeBackend === "herdr" ? (
+        <HerdrFactoryScreen
+          key={environment.environmentId}
+          environmentId={environment.environmentId}
+        />
+      ) : (
+        <View className="flex-1 overflow-hidden">
+          <View pointerEvents="none" className="absolute inset-0 overflow-hidden bg-screen">
+            <ThreadCanvasBackdrop />
           </View>
-          {environment ? (
+          <ScreenScrollViewSurface value="bg-transparent">
             <FactoryInbox
-              key={environment.environmentId}
+              key={`${environment.environmentId}:${cardId ?? ""}`}
               environmentId={environment.environmentId}
               environmentLabel={environment.label}
               cardId={cardId}
             />
-          ) : (
-            <Text className="p-5 text-foreground-muted">
-              Connect this environment before opening its Factory.
-            </Text>
-          )}
-        </ScreenScrollViewSurface>
-      </View>
+          </ScreenScrollViewSurface>
+        </View>
+      )}
     </SettingsScreen>
   );
 }
@@ -131,6 +152,7 @@ function FactoryInbox({
   readonly cardId?: string;
 }) {
   const selectDetail = useSelectWorkspaceDetail();
+  const m = useMessages();
   const query = useEnvironmentQuery(serverEnvironment.factoryBoard({ environmentId, input: {} }));
   const [selected, setSelected] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
@@ -165,7 +187,9 @@ function FactoryInbox({
         </Text>
       )}
       {!query.data ? (
-        <Text className="text-foreground-muted">Loading Factory…</Text>
+        query.error ? null : (
+          <Text className="text-foreground-muted">{m(msg("Loading Factory…"))}</Text>
+        )
       ) : !query.data.status.enabled ? (
         <View className="gap-4 rounded-[22px] border border-border-subtle bg-card p-5">
           <Text className="text-xs text-foreground-muted">

@@ -1804,16 +1804,16 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
 
   return (
     <SettingsPageContainer>
-      <SettingsSection title={gt`Herdr Core`}>
-        <SettingsRow
-          title={gt`Native Herdr connections`}
-          description={gt`View Herdr agents and optional factory modules directly from this client.`}
-        >
-          <Button render={<a href="/factory" />}>
-            <T>Open Factory</T>
-          </Button>
-        </SettingsRow>
-      </SettingsSection>
+      {desktopBridge ? (
+        <SettingsSection title={gt`Herdr Connect`}>
+          <SettingsRow
+            title={gt`Native Herdr connections`}
+            description={gt`View Herdr agents and optional factory modules directly from this client.`}
+          >
+            <Button render={<a href="/factory" />}>{gt`Open Herdr Connect`}</Button>
+          </SettingsRow>
+        </SettingsSection>
+      ) : null}
       {desktopBridge ? (
         <SettingsSection id="this-app" title={gt`This app`}>
           <LocalEnvironmentSetting />

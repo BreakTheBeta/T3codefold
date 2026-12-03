@@ -172,6 +172,7 @@ function environmentsRow(label: string, count: number): SettingsListRow {
 function SettingsList(props: { readonly connections: readonly SettingsListRow[] }) {
   const gt = useGT();
   const m = useMessages();
+  const navigation = useNavigation();
   // UIKit's scroll-edge material takes the scroll view's own color; like the chat list, match
   // the sidebar's surface so the bar doesn't darken over content at rest.
   // Grouped cards only lift off the screen surface; the drawer is as dark as they are.
@@ -183,8 +184,17 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
   const query = useWorkspaceTabsSelector((state) => state.tabs.settings.query) ?? "";
   const overflowRows = useOverflowRows();
   const indexSections = useSettingsIndexSections();
+  const connections = [
+    ...props.connections,
+    {
+      id: "Factory",
+      icon: "point.3.connected.trianglepath.dotted" as const,
+      label: gt`Herdr Connect`,
+      onPress: () => navigation.navigate("Factory", {}),
+    },
+  ];
   const sections = filterSettingsSections(
-    [{ rows: overflowRows }, { title: gt`Connections`, rows: props.connections }, ...indexSections],
+    [{ rows: overflowRows }, { title: gt`Connections`, rows: connections }, ...indexSections],
     query,
     m,
   );

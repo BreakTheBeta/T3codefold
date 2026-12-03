@@ -1604,6 +1604,10 @@ export function createServerEnvironmentAtoms<R, E>(
 
   return {
     configValueAtom,
+    herdrConnectSnapshot: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "herdrConnect:snapshot",
+      tag: WS_METHODS.herdrConnectSnapshot,
+    }),
     factorySetEnabled: createEnvironmentRpcCommand(runtime, {
       label: "factory:SetEnabled",
       tag: WS_METHODS.factorySetEnabled,

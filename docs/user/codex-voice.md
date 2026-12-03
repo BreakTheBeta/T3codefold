@@ -1,7 +1,7 @@
 # Talk to Codex (Fold beta)
 
 Open a thread and choose **Call this thread**. Allow microphone access, wait for
-**Voice live**, then speak. A separate Codex voice companion can read the selected
+the call to connect, then speak. A separate Codex voice companion can read the selected
 thread, send it questions or instructions, steer active work, interrupt it, and
 answer ordinary pending questions. The work thread keeps its own provider and
 model, including Claude and other providers. Permission approvals stay in the app.
@@ -20,12 +20,12 @@ and client need internet access. Remote web pages require HTTPS, including on
 a tailnet; an HTTP LAN address cannot request browser microphone access. Use
 the fork's web client, since the upstream hosted app does not include this beta.
 
-Start mobile voice with the app open. Android calls can continue when the screen
-locks or the app goes into the background; an ongoing call notification lets you
-return or end the call. Calls stay connected while you browse other threads, files,
-diffs, or Settings. The voice panel shows which task the call belongs to; browsing
-does not change that task. Short network interruptions
-show **Reconnecting** while the client waits for audio to recover.
+Start mobile voice with the app open. The call controls sit above the composer in the
+active thread. When you browse another thread, file, diff, or Settings, the workspace
+panel keeps the call controls and shows its current task. Browsing leaves that task
+selected. Android calls can continue when you lock the screen or background the app.
+Use the ongoing call notification to return or hang up. Short network interruptions show
+**Reconnecting** while the client waits for audio to recover.
 
 Android uses the system call audio routes. Pair Bluetooth glasses or a headset and
 enable **Phone calls** for that device in Android Bluetooth settings. Allow Nearby

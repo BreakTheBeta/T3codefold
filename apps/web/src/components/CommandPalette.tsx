@@ -1721,8 +1721,8 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push({
     kind: "action",
     value: "action:factory",
-    title: gt`Open Factory`,
-    searchTerms: ["factory", "decisions", "agents", "commander"],
+    title: gt`Open Herdr Connect`,
+    searchTerms: ["herdr", "factory", "decisions", "agents", "commander"],
     icon: <LinkIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/factory" });

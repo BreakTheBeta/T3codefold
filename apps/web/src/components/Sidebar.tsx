@@ -3237,7 +3237,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 >
                   <FactoryIcon />
                   <span>
-                    <T>Factory</T>
+                    <T>Herdr Connect</T>
                   </span>
                 </SidebarMenuButton>
               </SidebarMenuItem>

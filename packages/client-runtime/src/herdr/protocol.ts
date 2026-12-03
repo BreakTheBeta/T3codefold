@@ -1,27 +1,10 @@
 import * as Schema from "effect/Schema";
+import { HerdrCoreFleet as Fleet, HerdrCoreHello as Hello } from "@t3tools/contracts";
+
+export { Fleet, Hello };
+
 const MaybeText = Schema.optional(Schema.NullOr(Schema.String));
 const Strings = Schema.Array(Schema.String);
-export const Hello = Schema.Struct({
-  generation: Schema.Literal(1),
-  core: Schema.Struct({ id: Schema.NonEmptyString, name: Schema.String }),
-  methods: Strings,
-  features: Strings,
-});
-const Status = Schema.Struct({ state: Schema.String, app: MaybeText, kind: MaybeText });
-const Terminal = Schema.Struct({
-  address: Schema.NonEmptyString,
-  name: MaybeText,
-  parent: MaybeText,
-  cwd: Schema.String,
-  state: Schema.String,
-  reason: MaybeText,
-  status: Schema.optional(Schema.NullOr(Status)),
-  labels: Schema.Record(Schema.String, Schema.String),
-  foreground: Schema.optional(
-    Schema.NullOr(Schema.Struct({ name: Schema.String, cwd: MaybeText })),
-  ),
-});
-export const Fleet = Schema.Struct({ terminals: Schema.Array(Terminal) });
 export const FilePage = Schema.Struct({
   text: Schema.String,
   first: Schema.Number,
@@ -67,7 +50,7 @@ export const Module = Schema.Struct({
   actions: Schema.Array(Action),
 });
 export type CoreHello = typeof Hello.Type;
-export type CoreTerminal = typeof Terminal.Type;
+export type CoreTerminal = (typeof Fleet.Type.terminals)[number];
 export type CoreModule = typeof Module.Type;
 export interface CoreAgent {
   readonly id: string;

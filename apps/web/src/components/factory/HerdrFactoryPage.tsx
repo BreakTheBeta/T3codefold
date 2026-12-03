@@ -1,3 +1,4 @@
+import { T } from "gt-react";
 import { desktopHerdrTransport } from "./desktopHerdrTransport";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HerdrWorkspace } from "@t3tools/client-runtime/herdr/workspace";
@@ -81,13 +82,15 @@ export function HerdrFactoryPage() {
         />
       ) : (
         <main
-          {...workspaceAreaProps("factory", 2, "Factory")}
+          {...workspaceAreaProps("factory", 2, "Herdr Connect")}
           role="main"
           className="flex min-w-0 flex-1 items-center justify-center"
         >
           <div className="max-w-sm space-y-4 text-center">
             <FactoryIcon className="mx-auto size-8 text-muted-foreground" />
-            <h1 className="text-lg font-medium">Your factory, in Fold</h1>
+            <h1 className="text-lg font-medium">
+              <T>Herdr Connect</T>
+            </h1>
             <p className="text-sm text-muted-foreground">
               Connect an existing Herdr Core to follow your commanders and conversations.
             </p>
@@ -304,7 +307,9 @@ function CoreWorkspace({
                 }}
               >
                 <FactoryIcon />
-                <span>Factory</span>
+                <span>
+                  <T>Herdr Connect</T>
+                </span>
                 <span className="ml-auto text-xs text-muted-foreground">{visible.length}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -370,7 +375,7 @@ function CoreWorkspace({
         {sidebar}
       </aside>
       <main
-        {...workspaceAreaProps("factory", 2, "Factory")}
+        {...workspaceAreaProps("factory", 2, "Herdr Connect")}
         role="main"
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
       >
@@ -379,7 +384,9 @@ function CoreWorkspace({
             <WorkspacePageHeader electron={isElectron}>
               <WorkspaceBreadcrumb ariaLabel="Factory conversation">
                 <WorkspaceBreadcrumbItem>
-                  <WorkspaceBreadcrumbText>Factory</WorkspaceBreadcrumbText>
+                  <WorkspaceBreadcrumbText>
+                    <T>Herdr Connect</T>
+                  </WorkspaceBreadcrumbText>
                 </WorkspaceBreadcrumbItem>
                 <WorkspaceBreadcrumbSeparator />
                 <WorkspaceBreadcrumbItem current>

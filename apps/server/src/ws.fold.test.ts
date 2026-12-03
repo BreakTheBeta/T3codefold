@@ -9,6 +9,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { HerdrConnect } from "./herdr/HerdrConnect.ts";
 import { FleetBroker } from "./mcp/FleetBroker.ts";
 import { FleetExecutor } from "./mcp/FleetExecutor.ts";
 import { FleetRouter } from "./mcp/FleetRouter.ts";
@@ -24,6 +25,7 @@ const unexpectedFactoryCall = () =>
 
 const services = (threads: Partial<ThreadManagementService["Service"]>) =>
   Layer.mergeAll(
+    Layer.mock(HerdrConnect, {}),
     Layer.mock(VoiceCompanion, {}),
     Layer.mock(Factory, {
       agents: {

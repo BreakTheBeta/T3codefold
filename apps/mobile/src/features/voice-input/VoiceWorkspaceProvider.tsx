@@ -28,6 +28,8 @@ import {
   voiceStartInput,
   BASIC_VOICE_NOTICE,
   type VoicePreferences,
+  type VoiceTarget,
+  type VoiceWorkspaceState,
 } from "@t3tools/client-runtime/realtime-voice/workspace";
 import { emptyVoiceFeed } from "@t3tools/client-runtime/realtime-voice/feed";
 import {
@@ -36,14 +38,19 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { realtimeVoiceEnvironment } from "../../state/realtime-voice";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useThreadShells, useServerConfigs } from "../../state/entities";
+import { useQuietThreadShell, useThreadShells, useServerConfigs } from "../../state/entities";
 import { uuidv4 } from "../../lib/uuid";
 import { voiceAudio } from "./voiceAudio";
 import { createNativeVoiceMedia } from "./codexVoiceMedia";
 import { mediaDevices } from "react-native-webrtc";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { voiceInputBlocksSubmission } from "@t3tools/client-runtime/voice-input";
-import { useGlobalVoiceInput } from "./VoiceInputProvider";
+import { useLiveCallAudioSession } from "./VoiceInputProvider";
+import {
+  codexVoicePanelPlacement,
+  isCodexVoiceActive,
+  sameVoiceThread,
+} from "./codexVoicePresentation";
 type VoiceAudioControls = {
   speaker: boolean;
   audioRoute: string;
@@ -75,9 +82,19 @@ function unwrap<A, E>(result: AtomCommandResult<A, E>): A {
   if (result._tag === "Success") return result.value;
   throw squashAtomCommandFailure(result);
 }
-export function useVoiceWorkspace() {
+export function useVoiceWorkspaceControls() {
   const value = useContext(VoiceContext);
   if (!value) throw new Error("Voice workspace is not mounted");
+  return value;
+}
+
+export function useVoiceWorkspaceSelector<A>(select: (state: VoiceWorkspaceState) => A): A {
+  const { workspace } = useVoiceWorkspaceControls();
+  return useSyncExternalStore(workspace.subscribe, () => select(workspace.getSnapshot()));
+}
+
+export function useVoiceWorkspace() {
+  const value = useVoiceWorkspaceControls();
   const state = useSyncExternalStore(value.workspace.subscribe, value.workspace.getSnapshot);
   return { ...value, state };
 }
@@ -86,7 +103,11 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState({ speaker: false, audioRoute: "Phone" });
   const [audioError, setAudioError] = useState<string | null>(null);
   // Dictation and a live call share the microphone; whichever started first keeps it.
-  const { session: dictationSession, setLiveCallActive } = useGlobalVoiceInput();
+  const {
+    session: dictationSession,
+    streamingSession,
+    setLiveCallActive,
+  } = useLiveCallAudioSession();
   const startCompanion = useAtomCommand(realtimeVoiceEnvironment.startCompanion, {
     reportFailure: false,
   });
@@ -122,8 +143,13 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
         createCallId: uuidv4,
         resolve: m,
         openMedia: (handlers, preferences) => {
-          if (voiceInputBlocksSubmission(dictationSession.controller.currentState))
+          if (
+            voiceInputBlocksSubmission(dictationSession.controller.currentState) ||
+            (streamingSession !== null &&
+              voiceInputBlocksSubmission(streamingSession.controller.currentState))
+          ) {
             throw new Error("Finish dictation before starting a voice call.");
+          }
           return nativeMedia(handlers, preferences);
         },
         startRemote: async (target, sdp, callId, voice) =>
@@ -184,6 +210,7 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
       }),
     [
       dictationSession,
+      streamingSession,
       nativeMedia,
       start,
       stop,
@@ -248,8 +275,9 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
       });
     }, [workspace]),
   );
-  const state = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot);
-  const callActive = state.voice.status !== "idle" && state.voice.status !== "error";
+  const callActive = useSyncExternalStore(workspace.subscribe, () =>
+    isCodexVoiceActive(workspace.getSnapshot().voice.status),
+  );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the live call into the native audio session owner
   useEffect(() => {
     setLiveCallActive(callActive);
@@ -293,31 +321,6 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- feeds available thread targets into the voice workspace controller
   useEffect(() => workspace.setTargets(targets), [workspace, targets]);
-  const subscriptionCallId = state.callId;
-  const subscription = useAtomValue(
-    state.callTarget &&
-      workspace.hasVoiceEvents &&
-      state.voice.status !== "idle" &&
-      state.voice.status !== "error"
-      ? state.callTarget.companion
-        ? realtimeVoiceEnvironment.companionEvents({
-            environmentId: state.callTarget.environmentId,
-            input: { threadId: state.callTarget.threadId, callId: subscriptionCallId },
-          })
-        : realtimeVoiceEnvironment.realtimeVoiceEvents({
-            environmentId: state.callTarget.environmentId,
-            input: { threadId: state.callTarget.threadId },
-          })
-      : emptyFeedAtom,
-  );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forwards server voice events and failures into the voice workspace controller
-  useEffect(() => {
-    if (AsyncResult.isFailure(subscription)) {
-      void workspace.receiveSubscriptionFailure(subscriptionCallId);
-    } else if (AsyncResult.isSuccess(subscription)) {
-      workspace.receiveFeed(subscription.value);
-    }
-  }, [workspace, subscription, subscriptionCallId]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stops the live voice call when the provider unmounts
   useEffect(
     () => () => {
@@ -353,12 +356,53 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ workspace, audio }), [workspace, audio]);
   return (
     <VoiceContext value={value}>
+      <VoiceCallEvents workspace={workspace} callActive={callActive} />
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1 }}>{children}</View>
       </View>
     </VoiceContext>
   );
 }
+function VoiceCallEvents({
+  workspace,
+  callActive,
+}: {
+  readonly workspace: VoiceWorkspace;
+  readonly callActive: boolean;
+}) {
+  const subscriptionCallId = useSyncExternalStore(
+    workspace.subscribe,
+    () => workspace.getSnapshot().callId,
+  );
+  const callTarget = useSyncExternalStore(
+    workspace.subscribe,
+    () => workspace.getSnapshot().callTarget,
+  );
+  const hasVoiceEvents = useSyncExternalStore(workspace.subscribe, () => workspace.hasVoiceEvents);
+  const subscription = useAtomValue(
+    callTarget && callActive && hasVoiceEvents
+      ? callTarget.companion
+        ? realtimeVoiceEnvironment.companionEvents({
+            environmentId: callTarget.environmentId,
+            input: { threadId: callTarget.threadId, callId: subscriptionCallId },
+          })
+        : realtimeVoiceEnvironment.realtimeVoiceEvents({
+            environmentId: callTarget.environmentId,
+            input: { threadId: callTarget.threadId },
+          })
+      : emptyFeedAtom,
+  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- forwards server voice events and failures into the voice workspace controller
+  useEffect(() => {
+    if (AsyncResult.isFailure(subscription)) {
+      void workspace.receiveSubscriptionFailure(subscriptionCallId);
+    } else if (AsyncResult.isSuccess(subscription)) {
+      workspace.receiveFeed(subscription.value);
+    }
+  }, [workspace, subscription, subscriptionCallId]);
+  return null;
+}
+
 type VoiceIcon = ComponentProps<typeof SymbolView>["name"];
 
 function VoiceChoiceChip({
@@ -492,8 +536,10 @@ function VoiceSection({ title, children }: { title: string; children: ReactNode 
 export function VoiceSettings() {
   const gt = useGT();
   const messages = useMessages();
-  const { workspace, state, audio } = useVoiceWorkspace();
-  const enhanced = workspace.supportsVoiceControls();
+  const { workspace, audio } = useVoiceWorkspaceControls();
+  const preferences = useVoiceWorkspaceSelector((state) => state.preferences);
+  const voices = useVoiceWorkspaceSelector((state) => state.voices);
+  const enhanced = useVoiceWorkspaceSelector(() => workspace.supportsVoiceControls());
   const [microphones, setMicrophones] = useState<Array<{ deviceId: string; label: string }>>([]);
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const refresh = async () => {
@@ -516,9 +562,9 @@ export function VoiceSettings() {
   };
   return (
     <View className="gap-4 py-3">
-      {deviceError ? (
+      {deviceError || audio.audioError ? (
         <View className="rounded-2xl border border-danger-border bg-danger px-4 py-3">
-          <Text className="text-sm text-danger-foreground">{deviceError}</Text>
+          <Text className="text-sm text-danger-foreground">{deviceError ?? audio.audioError}</Text>
         </View>
       ) : null}
       {!enhanced ? (
@@ -544,14 +590,14 @@ export function VoiceSettings() {
             >
               <VoiceChoiceChip
                 label={gt`Provider default`}
-                selected={!state.preferences.voice}
+                selected={!preferences.voice}
                 onPress={() => void workspace.setPreferences({ voice: "" })}
               />
-              {state.voices.map((voice) => (
+              {voices.map((voice) => (
                 <VoiceChoiceChip
                   key={voice}
                   label={voice}
-                  selected={state.preferences.voice === voice}
+                  selected={preferences.voice === voice}
                   onPress={() => void workspace.setPreferences({ voice })}
                 />
               ))}
@@ -570,7 +616,7 @@ export function VoiceSettings() {
           >
             <VoiceChoiceChip
               label={gt`System default`}
-              selected={!state.preferences.microphoneId}
+              selected={!preferences.microphoneId}
               onPress={() => void workspace.setPreferences({ microphoneId: "" })}
             />
             {microphones
@@ -579,7 +625,7 @@ export function VoiceSettings() {
                 <VoiceChoiceChip
                   key={device.deviceId}
                   label={device.label}
-                  selected={state.preferences.microphoneId === device.deviceId}
+                  selected={preferences.microphoneId === device.deviceId}
                   onPress={() => void workspace.setPreferences({ microphoneId: device.deviceId })}
                 />
               ))}
@@ -607,7 +653,7 @@ export function VoiceSettings() {
           <VoiceSwitchRow
             icon="speaker.wave.2.fill"
             label={gt`Mute speaker`}
-            value={state.preferences.outputMuted}
+            value={preferences.outputMuted}
             onValueChange={(outputMuted) => void workspace.setPreferences({ outputMuted })}
           />
         </View>
@@ -619,105 +665,164 @@ export function VoiceSettings() {
           label={gt`Share what I’m viewing`}
           subtitle={gt`Files, diffs and questions only`}
           disabled={!enhanced}
-          value={enhanced && state.preferences.shareContext}
+          value={enhanced && preferences.shareContext}
           onValueChange={(shareContext) => void workspace.setPreferences({ shareContext })}
         />
       </VoiceSection>
     </View>
   );
 }
-export function VoiceWorkspacePanel() {
+type VoicePanelProps = {
+  readonly inlineFor?: Pick<VoiceTarget, "environmentId" | "threadId">;
+};
+
+export function VoiceWorkspacePanel(props: VoicePanelProps) {
   const context = useContext(VoiceContext);
-  return context ? <VoicePanel /> : null;
+  return context ? <VoicePanelPlacement {...props} /> : null;
 }
 
-function VoicePanel() {
+function VoicePanelPlacement({ inlineFor }: VoicePanelProps) {
+  const placement = useVoiceWorkspaceSelector(codexVoicePanelPlacement);
+  const isInlineView = useVoiceWorkspaceSelector((state) =>
+    inlineFor ? sameVoiceThread(inlineFor, state.view) : false,
+  );
+  if (inlineFor ? placement !== "inline" || !isInlineView : placement !== "workspace") return null;
+  return <VoicePanel inline={inlineFor !== undefined} />;
+}
+
+function VoicePanel({ inline }: { readonly inline: boolean }) {
   const gt = useGT();
-  const messages = useMessages();
   const regionId = useControllerRegionId("navigation", "voice-call");
-  const { workspace, state } = useVoiceWorkspace();
+  const { workspace } = useVoiceWorkspaceControls();
+  const voice = useVoiceWorkspaceSelector((state) => state.voice);
+  const target = useVoiceWorkspaceSelector((state) => state.target);
+  const notice = useVoiceWorkspaceSelector((state) => state.notice);
+  const outputMuted = useVoiceWorkspaceSelector((state) => state.preferences.outputMuted);
   const [expanded, setExpanded] = useState(false);
   const insets = useSafeAreaInsets();
-  const shells = useThreadShells();
-  const active = state.voice.status !== "idle" && state.voice.status !== "error";
-  const target = shells.find(
-    (shell) =>
-      shell.environmentId === state.target?.environmentId && shell.id === state.target?.threadId,
-  );
-  if (!active && !state.notice && !state.voice.error && state.feed.transcripts.length === 0)
-    return null;
+  const shell = useQuietThreadShell(inline ? null : target);
+  const active = isCodexVoiceActive(voice.status);
+  const status =
+    voice.status === "connecting"
+      ? gt`Connecting…`
+      : voice.status === "reconnecting"
+        ? gt`Reconnecting…`
+        : voice.status === "playback-blocked"
+          ? gt`Playback blocked`
+          : voice.status === "live"
+            ? voice.muted
+              ? gt`Mic muted`
+              : gt`Live with Codex`
+            : gt`Call ended`;
+
   return (
     <View
-      nativeID={regionId}
+      nativeID={inline ? undefined : regionId}
       collapsable={false}
-      accessibilityLabel={gt`Live voice`}
-      className="mx-3 mb-3 overflow-hidden rounded-[24px] border border-border bg-card shadow-xl shadow-adaptive-black-a10-a25"
-      style={{
-        marginLeft: Math.max(insets.left, 12),
-        marginRight: Math.max(insets.right, 12),
-        marginBottom: Math.max(insets.bottom, 12),
-        maxHeight: "55%",
-      }}
+      accessibilityLabel={gt`Codex voice`}
+      className={cn(
+        "overflow-hidden border border-border bg-card",
+        inline ? "mb-2 rounded-[20px]" : "rounded-[24px] shadow-xl shadow-adaptive-black-a10-a25",
+      )}
+      style={
+        inline
+          ? { maxHeight: 280 }
+          : {
+              marginLeft: Math.max(insets.left, 12),
+              marginRight: Math.max(insets.right, 12),
+              marginBottom: Math.max(insets.bottom, 12),
+              maxHeight: "55%",
+            }
+      }
     >
-      <View className="min-h-[76px] flex-row items-center gap-3 px-3 py-2.5">
+      <View
+        className={cn(
+          "flex-row items-center gap-1.5 px-2",
+          inline ? "min-h-12" : "min-h-[72px] py-2",
+        )}
+      >
         <Pressable
           accessibilityLabel={
             expanded ? gt`Collapse live voice controls` : gt`Expand live voice controls`
           }
+          accessibilityValue={{ text: status }}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
-          className="min-w-0 flex-1 flex-row items-center gap-3 rounded-2xl px-1 py-1 active:bg-subtle"
+          className="min-h-11 min-w-0 flex-1 flex-row items-center gap-2 rounded-2xl px-1 active:bg-subtle"
           onPress={() => setExpanded(!expanded)}
           onActivate={() => setExpanded(!expanded)}
         >
-          <View className="size-10 items-center justify-center rounded-full bg-primary">
+          <View
+            className={cn(
+              "items-center justify-center rounded-full",
+              inline ? "size-7 bg-primary/12" : "size-10 bg-primary",
+            )}
+          >
             <SymbolView
               name="waveform"
-              size={20}
-              tintColorClassName="accent-primary-foreground"
+              size={inline ? 15 : 20}
+              tintColorClassName={inline ? "accent-primary" : "accent-primary-foreground"}
               type="monochrome"
             />
           </View>
           <View className="min-w-0 flex-1">
-            <View className="flex-row items-center gap-2">
-              <View className="size-2 rounded-full bg-success" />
-              <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
-                {state.voice.status === "live" ? gt`Live with Codex` : state.voice.status}
-              </Text>
-            </View>
-            <Text className="text-base font-t3-bold text-foreground" numberOfLines={1}>
-              {state.target?.title ?? gt`Live voice`}
+            <Text
+              accessibilityLiveRegion="polite"
+              className={cn(
+                "text-xs font-t3-medium",
+                inline ? "text-foreground" : "text-foreground-muted",
+              )}
+              numberOfLines={1}
+            >
+              {status}
             </Text>
-            <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-              {gt`Agent ${{ status: target?.runtime?.status ?? "idle" }}`}
-              {target?.hasPendingUserInput ? gt` · needs input` : ""}
-            </Text>
+            {!inline ? (
+              <>
+                <Text className="text-base font-t3-bold text-foreground" numberOfLines={1}>
+                  {target?.title ?? gt`Live voice`}
+                </Text>
+                <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+                  {gt`Agent ${{ status: shell?.runtime?.status ?? "idle" }}`}
+                  {shell?.hasPendingUserInput ? gt` · needs input` : ""}
+                </Text>
+              </>
+            ) : null}
           </View>
           <SymbolView
-            name={expanded ? "chevron.down" : "chevron.up"}
-            size={16}
+            name={expanded ? "chevron.up" : "chevron.down"}
+            size={14}
             tintColorClassName="accent-icon-muted"
             type="monochrome"
           />
         </Pressable>
         {active ? (
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row items-center">
             <ComposerToolbarButton
-              accessibilityLabel={state.voice.muted ? gt`Unmute microphone` : gt`Mute microphone`}
-              active={state.voice.muted}
-              icon={state.voice.muted ? "mic.slash" : "mic"}
+              accessibilityLabel={voice.muted ? gt`Unmute microphone` : gt`Mute microphone`}
+              active={voice.muted}
+              disabled={voice.status === "connecting"}
+              icon={voice.muted ? "mic.slash" : "mic"}
               onPress={() => workspace.toggleMuted()}
               showChevron={false}
             />
             <ComposerToolbarButton
               accessibilityLabel={
-                state.preferences.outputMuted ? gt`Unmute speaker` : gt`Mute speaker`
+                voice.status === "playback-blocked"
+                  ? gt`Resume audio`
+                  : outputMuted
+                    ? gt`Unmute speaker`
+                    : gt`Mute speaker`
               }
-              active={state.preferences.outputMuted}
-              icon="speaker.wave.2.fill"
-              onPress={() =>
-                void workspace.setPreferences({ outputMuted: !state.preferences.outputMuted })
-              }
+              active={outputMuted}
+              disabled={voice.status === "connecting"}
+              icon={voice.status === "playback-blocked" ? "play" : "speaker.wave.2.fill"}
+              onPress={() => {
+                if (voice.status === "playback-blocked") {
+                  void workspace.resumeAudio();
+                } else {
+                  void workspace.setPreferences({ outputMuted: !outputMuted });
+                }
+              }}
               showChevron={false}
             />
             <ComposerToolbarButton
@@ -737,81 +842,89 @@ function VoicePanel() {
           />
         )}
       </View>
-      {state.notice || state.voice.error ? (
-        <View className="border-t border-border px-4 py-3">
-          <Text className="text-sm text-foreground-muted">{state.notice ?? state.voice.error}</Text>
+      {notice || voice.error ? (
+        <View className="border-t border-border px-3 py-2">
+          <Text accessibilityLiveRegion="polite" className="text-sm text-foreground-muted">
+            {notice ?? voice.error}
+          </Text>
         </View>
       ) : null}
-      {expanded && (
-        <ScrollView className="border-t border-border px-3" showsVerticalScrollIndicator={false}>
-          <VoiceSettings />
-          <VoiceSection title={gt`Voice task`}>
-            <View className="gap-2 px-4 py-3">
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerClassName="gap-2"
-              >
-                {state.targets.map((item) => (
-                  <VoiceChoiceChip
-                    key={`${item.environmentId}:${item.threadId}`}
-                    label={item.title}
-                    selected={
-                      item.environmentId === state.target?.environmentId &&
-                      item.threadId === state.target?.threadId
-                    }
-                    onPress={() => void workspace.start(item)}
-                  />
-                ))}
-              </ScrollView>
-              {state.view ? (
-                <VoiceSettingsRow
-                  icon="arrow.right.circle"
-                  label={gt`Switch to viewed task`}
-                  value={
-                    state.target?.companion &&
-                    state.target.environmentId === state.view.environmentId
-                      ? gt`Keeps this call connected`
-                      : gt`Reconnects this call`
-                  }
-                  onPress={() => {
-                    if (state.view) void workspace.start(state.view);
-                  }}
-                />
+      {expanded ? <VoicePanelDetails /> : null}
+    </View>
+  );
+}
+
+function VoicePanelDetails() {
+  const gt = useGT();
+  const messages = useMessages();
+  const { workspace, state } = useVoiceWorkspace();
+  return (
+    <ScrollView className="border-t border-border px-3" showsVerticalScrollIndicator={false}>
+      <VoiceSettings />
+      <VoiceSection title={gt`Voice task`}>
+        <View className="gap-2 px-4 py-3">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="gap-2"
+          >
+            {state.targets.map((item) => (
+              <VoiceChoiceChip
+                key={`${item.environmentId}:${item.threadId}`}
+                label={item.title}
+                selected={
+                  item.environmentId === state.target?.environmentId &&
+                  item.threadId === state.target?.threadId
+                }
+                onPress={() => void workspace.start(item)}
+              />
+            ))}
+          </ScrollView>
+          {state.view ? (
+            <VoiceSettingsRow
+              icon="arrow.right.circle"
+              label={gt`Switch to viewed task`}
+              value={
+                state.target?.companion && state.target.environmentId === state.view.environmentId
+                  ? gt`Keeps this call connected`
+                  : gt`Reconnects this call`
+              }
+              onPress={() => {
+                if (state.view) void workspace.start(state.view);
+              }}
+            />
+          ) : null}
+        </View>
+      </VoiceSection>
+      {state.feed.transcripts.length > 0 ||
+      state.feed.partial.user ||
+      state.feed.partial.assistant ? (
+        <View className="pt-4">
+          <VoiceSection title={gt`Transcript`}>
+            <View className="gap-3 px-4 py-3">
+              {state.feed.transcripts.map((entry) => (
+                <View key={entry.id} className="gap-0.5">
+                  <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
+                    {entry.role === "user" ? gt`You` : "Codex"}
+                  </Text>
+                  <Text className="text-sm leading-normal text-foreground">{entry.text}</Text>
+                </View>
+              ))}
+              {state.feed.partial.user || state.feed.partial.assistant ? (
+                <Text className="text-sm italic leading-normal text-foreground-muted">
+                  {state.feed.partial.user || state.feed.partial.assistant}
+                </Text>
               ) : null}
             </View>
           </VoiceSection>
-          {state.feed.transcripts.length > 0 ||
-          state.feed.partial.user ||
-          state.feed.partial.assistant ? (
-            <View className="pt-4">
-              <VoiceSection title={gt`Transcript`}>
-                <View className="gap-3 px-4 py-3">
-                  {state.feed.transcripts.map((entry) => (
-                    <View key={entry.id} className="gap-0.5">
-                      <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
-                        {entry.role === "user" ? gt`You` : "Codex"}
-                      </Text>
-                      <Text className="text-sm leading-normal text-foreground">{entry.text}</Text>
-                    </View>
-                  ))}
-                  {state.feed.partial.user || state.feed.partial.assistant ? (
-                    <Text className="text-sm italic leading-normal text-foreground-muted">
-                      {state.feed.partial.user || state.feed.partial.assistant}
-                    </Text>
-                  ) : null}
-                </View>
-              </VoiceSection>
-            </View>
-          ) : null}
-          <Text className="px-2 pb-3 pt-4 text-xs leading-normal text-foreground-muted">
-            {workspace.hasVoiceEvents
-              ? gt`Say ‘end voice call’ or ‘switch voice to [thread title]’.`
-              : messages(BASIC_VOICE_NOTICE)}
-          </Text>
-        </ScrollView>
-      )}
-    </View>
+        </View>
+      ) : null}
+      <Text className="px-2 pb-3 pt-4 text-xs leading-normal text-foreground-muted">
+        {workspace.hasVoiceEvents
+          ? gt`Say ‘end voice call’ or ‘switch voice to [thread title]’.`
+          : messages(BASIC_VOICE_NOTICE)}
+      </Text>
+    </ScrollView>
   );
 }
 

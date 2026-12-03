@@ -1,10 +1,10 @@
-# Herdr factories
+# Herdr Connect
 
-If you run your agents on Herdr Core, the desktop app can show that factory in T3 Code. Commanders and workers read like normal threads, and TUI tools such as a factory dashboard open as terminal panes. Herdr stays in charge: T3 Code doesn't install, start, stop or restart Core or its agents, and closing T3 Code leaves everything running.
+Herdr Connect shows an existing Herdr Core factory in T3 Code. On desktop, commanders and workers open as threads, and TUI tools open as terminal panes. On mobile, you can see the factory's agents, terminals, and their current status through a paired Fold server. Closing T3 Code leaves Herdr and its agents running.
 
 ## Connect a factory
 
-Open **Factory** in the sidebar, or **Settings → Connections → Open Factory**, and add a connection:
+On desktop, open **Herdr Connect** in the sidebar or go to **Settings → Connections → Open Herdr Connect**. Select **Herdr Core** and add a connection.
 
 ```text
 Factory name:   My factory
@@ -19,7 +19,13 @@ Read-only:      ticked
 
 Saved connections stay in the app across restarts. Each factory uses one long-lived connection that reconnects by itself after a drop and closes after a couple of idle minutes. The first time it connects, the app remembers that Core's identity and refuses to talk to a different Core at the same path. To point the connection at a new Core, remove it and add it again.
 
-The **T3 sessions** tab in Factory is T3 Code's own [Factory](factory.md), which is separate from Herdr.
+The **T3 Factory** tab opens T3 Code's own [Factory](factory.md).
+
+## Connect from mobile
+
+On the machine running Herdr Core, set `T3CODE_HERDR_SOCKET` in the Fold server's environment to the absolute path of the Core socket. The server account needs permission to open that socket. Once the updated server is running with that setting, pair the mobile app to it and open **Herdr Connect → Herdr Core**. Select that environment if several are paired.
+
+Use **Refresh** to see current terminal states. Mobile connections are read-only and use the paired environment's thread-read permission. Desktop connections support conversations, terminal panes, SSH, and agent controls.
 
 ## Read your agents
 
@@ -79,7 +85,7 @@ Panels can only reach services on the factory machine's loopback address that an
 
 ## Limits
 
-- Herdr factories need the desktop app. The web app and mobile app can't open Core's socket or SSH, and mobile's Factory screen says so.
+- The hosted web app can open T3 Factory. Herdr Core connections use the desktop app or a paired server configured for mobile access.
 - You can't switch an agent's model or restart it from T3 Code. Answer its permission prompts in its terminal pane, and use Herdr for the rest.
 - Conversations appear only for Claude and Codex, read from their session files in the default locations (`~/.claude/projects`, `~/.codex/sessions`, or `CLAUDE_CONFIG_DIR` and `CODEX_HOME` when set). Other terminals show as panes.
 - Removing a connection never stops agents.

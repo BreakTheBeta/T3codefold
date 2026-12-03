@@ -1,28 +1,19 @@
-import { useEffect } from "react";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { useVoiceWorkspace } from "./VoiceWorkspaceProvider";
-export function useCodexRealtimeVoice(input: {
-  environmentId: EnvironmentId;
-  threadId: ThreadId;
-  enabled: boolean;
-  title?: string;
-}) {
-  const { workspace, state, audio } = useVoiceWorkspace();
-  const { environmentId, threadId, enabled, title = "Current thread" } = input;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this thread as the voice workspace view while mounted
-  useEffect(() => {
-    workspace.setView(enabled ? { environmentId, threadId, title } : null);
-    return () => workspace.setView(null);
-  }, [workspace, environmentId, threadId, enabled, title]);
-  return {
-    ...state.voice,
-    ...audio,
-    start: () => {
-      if (enabled) void workspace.start({ environmentId, threadId, title });
-    },
-    stop: () => {
-      void workspace.stop();
-    },
-    toggleMuted: () => workspace.toggleMuted(),
-  };
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
+import type { VoiceTarget } from "@t3tools/client-runtime/realtime-voice/workspace";
+import { useVoiceWorkspaceControls } from "./VoiceWorkspaceProvider";
+
+export function useCodexVoiceView(input: VoiceTarget, enabled: boolean) {
+  const { workspace } = useVoiceWorkspaceControls();
+  const { environmentId, threadId, title } = input;
+  useFocusEffect(
+    useCallback(() => {
+      if (!enabled) return;
+      const view = { environmentId, threadId, title };
+      workspace.setView(view);
+      return () => {
+        if (workspace.getSnapshot().view === view) workspace.setView(null);
+      };
+    }, [workspace, environmentId, threadId, title, enabled]),
+  );
 }

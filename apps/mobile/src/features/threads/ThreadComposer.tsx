@@ -129,7 +129,7 @@ import {
   useDictationAccessibilityFocus,
 } from "../voice-input/ComposerDictationControl";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
-import { useCodexVoiceComposerControl } from "../voice-input/CodexVoiceControl";
+import { CodexVoiceInlineCall, CodexVoiceStartButton } from "../voice-input/CodexVoiceControl";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
 import { perfProbe } from "../development/perf-probe-hooks";
@@ -482,13 +482,16 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     onChangeDraftMessage: (text) => setComposerDraftText(composerDraftKey, text),
     onChangeSelection: composerMenu.onSelectionChange,
   });
-  const codexVoiceControl = useCodexVoiceComposerControl({
-    providerStatus: selectedProviderStatus,
-    title: props.selectedThread.title,
-    environmentId: props.environmentId,
-    threadId: props.selectedThread.id,
-    connectionState: props.connectionState,
-  });
+  const codexVoiceTarget =
+    props.isDraft || props.hidden
+      ? null
+      : {
+          providerStatus: selectedProviderStatus,
+          title: props.selectedThread.title,
+          environmentId: props.environmentId,
+          threadId: props.selectedThread.id,
+          connectionState: props.connectionState,
+        };
   const isSubmissionLocked =
     props.interactionLocked === true || queuedEdit?.saving === true || voiceInput.blocksSubmission;
   const voicePresentation = resolveVoiceComposerPresentation(
@@ -811,6 +814,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         style={{ maxWidth: props.contentMaxWidth }}
       >
         {props.draftControls}
+        {codexVoiceTarget ? <CodexVoiceInlineCall {...codexVoiceTarget} /> : null}
         {!isSubmissionLocked &&
         composerMenu.trigger &&
         (composerMenu.items.length > 0 || composerMenu.trigger.kind === "pull-request") ? (
@@ -1115,7 +1119,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 >
                   {compactControl}
                   {modelControl}
-                  {codexVoiceControl}
+                  {codexVoiceTarget ? <CodexVoiceStartButton {...codexVoiceTarget} /> : null}
                 </Animated.View>
                 <ComposerDictationStartAction
                   ref={dictationStartRef}

@@ -406,6 +406,13 @@ export function CommandPalette(props: {
         run: () => openSettings(navigation, "SettingsEnvironments"),
       },
       {
+        key: "herdrConnect",
+        kind: "action",
+        title: gt`Herdr Connect`,
+        searchTerms: ["factory", "core"],
+        run: () => navigation.navigate("Factory", {}),
+      },
+      {
         key: "scheduledTasks",
         kind: "action",
         title: gt`Scheduled tasks`,

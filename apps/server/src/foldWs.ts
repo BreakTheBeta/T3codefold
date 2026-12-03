@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
+import * as HerdrConnect from "./herdr/HerdrConnect.ts";
 import { FleetBroker } from "./mcp/FleetBroker.ts";
 import { FleetExecutor } from "./mcp/FleetExecutor.ts";
 import { FleetRouter } from "./mcp/FleetRouter.ts";
@@ -35,6 +36,7 @@ export const makeFoldWsHandlers = Effect.fn("ws.makeFoldWsHandlers")(function* (
   readonly sessionId: AuthSessionId;
 }) {
   const factory = yield* Factory.Factory;
+  const herdr = yield* HerdrConnect.HerdrConnect;
   const voiceCompanion = yield* VoiceCompanion.VoiceCompanion;
   const fleetBroker = yield* FleetBroker;
   const fleetRouter = yield* FleetRouter;
@@ -60,6 +62,7 @@ export const makeFoldWsHandlers = Effect.fn("ws.makeFoldWsHandlers")(function* (
     );
 
   return FoldRpcGroup.of({
+    [WS_METHODS.herdrConnectSnapshot]: () => herdr.snapshot,
     [WS_METHODS.voiceCompanionStart]: (request) => voiceCompanion.start(input.sessionId, request),
     [WS_METHODS.voiceCompanionStop]: (request) => voiceCompanion.stop(input.sessionId, request),
     [WS_METHODS.voiceCompanionSelect]: (request) => voiceCompanion.select(input.sessionId, request),
@@ -182,10 +185,12 @@ export const makeFoldWsRpcLayer = Effect.gen(function* () {
   const fleetBroker = yield* FleetBroker;
   const fleetRouter = yield* FleetRouter;
   const fleetExecutor = yield* FleetExecutor;
+  const herdr = Context.get(yield* Layer.build(HerdrConnect.layer), HerdrConnect.HerdrConnect);
   return (sessionId: AuthSessionId) =>
     ServerFoldWsRpcGroup.toLayer(makeFoldWsHandlers({ sessionId })).pipe(
       Layer.provide(Layer.succeed(VoiceCompanion.VoiceCompanion, voiceCompanion)),
       Layer.provide(Layer.succeed(Factory.Factory, factory)),
+      Layer.provide(Layer.succeed(HerdrConnect.HerdrConnect, herdr)),
       Layer.provide(Layer.succeed(FleetBroker, fleetBroker)),
       Layer.provide(Layer.succeed(FleetRouter, fleetRouter)),
       Layer.provide(Layer.succeed(FleetExecutor, fleetExecutor)),

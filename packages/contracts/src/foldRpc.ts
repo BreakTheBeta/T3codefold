@@ -23,6 +23,7 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 
 import { EnvironmentAuthorizationError } from "./auth.ts";
+import { HerdrConnectError, HerdrConnectSnapshot } from "./herdrConnect.ts";
 import {
   FleetConnectInput,
   FleetEnvironmentList,
@@ -45,6 +46,7 @@ import {
 } from "./realtimeVoice.ts";
 
 export const FOLD_WS_METHODS = {
+  herdrConnectSnapshot: "herdrConnect.snapshot",
   factorySetEnabled: "factory.setEnabled",
   factorySubscribeBoard: "factory.subscribeBoard",
   factoryEnsureCommander: "factory.ensureCommander",
@@ -205,7 +207,14 @@ const factoryCancelLaneJobRpc = Rpc.make(FOLD_WS_METHODS.factoryCancelLaneJob, {
   error: FactoryRpcError,
 });
 
+const herdrConnectSnapshotRpc = Rpc.make(FOLD_WS_METHODS.herdrConnectSnapshot, {
+  payload: Schema.Struct({}),
+  success: HerdrConnectSnapshot,
+  error: Schema.Union([HerdrConnectError, EnvironmentAuthorizationError]),
+});
+
 export const FoldRpcGroup = RpcGroup.make(
+  herdrConnectSnapshotRpc,
   Rpc.make(FOLD_WS_METHODS.voiceCompanionStart, {
     payload: VoiceCompanionStartInput,
     success: ProviderRealtimeVoiceStartResult,

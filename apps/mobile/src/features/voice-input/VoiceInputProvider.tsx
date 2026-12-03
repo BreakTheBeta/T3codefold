@@ -194,10 +194,15 @@ export const voiceInputAtom = Atom.make((get) => {
   return { session, streamingSession, audioLevels };
 }).pipe(Atom.keepAlive, Atom.withLabel("mobile:voice-input"));
 
+export function useLiveCallAudioSession() {
+  const dictation = useAtomValue(voiceInputAtom);
+  const setLiveCallActive = useAtomSet(liveCallActiveAtom);
+  return { ...dictation, setLiveCallActive };
+}
+
 export function useGlobalVoiceInput() {
   const liveCallActive = useAtomValue(liveCallActiveAtom);
-  const setLiveCallActive = useAtomSet(liveCallActiveAtom);
-  const voiceInput = useAtomValue(voiceInputAtom);
+  const voiceInput = useLiveCallAudioSession();
   const route = useAtomValue(voiceRouteAtom);
   const session =
     route === null && voiceInput.streamingSession
@@ -213,7 +218,7 @@ export function useGlobalVoiceInput() {
       (isTranscriberAvailable ||
         (route === null && voiceInput.streamingSession !== null) ||
         getNativeShowcaseScene() !== null),
-    setLiveCallActive,
+    setLiveCallActive: voiceInput.setLiveCallActive,
     audioLevels,
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session,
