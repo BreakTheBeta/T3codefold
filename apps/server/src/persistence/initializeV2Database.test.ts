@@ -10,6 +10,7 @@ import { assert, it } from "@effect/vitest";
 import { ThreadId } from "@t3tools/contracts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -50,9 +51,10 @@ it.effect(
       const layerDatabase = SqlitePersistence.layerConfig.pipe(
         Layer.provide(ServerConfig.layer({ ...config, dbPath: destinationPath })),
       );
-      const layerStores = Layer.mergeAll(EventStore.layer, ProjectionStore.layer).pipe(
-        Layer.provideMerge(layerDatabase),
-      );
+      const layerStores = Layer.mergeAll(
+        EventStore.layer,
+        ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest)),
+      ).pipe(Layer.provideMerge(layerDatabase));
       const layerSink = EventSink.layer.pipe(Layer.provide(layerStores));
       const layerImporter = LegacyV1ThreadImporter.layer.pipe(
         Layer.provideMerge(Layer.mergeAll(layerStores, layerSink)),
@@ -110,7 +112,9 @@ it.effect(
       }).pipe(Effect.provide(layerDatabase));
     }).pipe(
       Effect.provide(
-        ServerConfig.layerTest(directory, directory).pipe(Layer.provideMerge(NodeServices.layer)),
+        ServerConfig.layerTest(directory, directory).pipe(
+          Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)),
+        ),
       ),
       Effect.ensuring(
         Effect.sync(() => NodeFS.rmSync(directory, { recursive: true, force: true })),
@@ -154,7 +158,7 @@ it.effect("includes committed WAL data and does not publish a failed snapshot", 
       source.close();
     }
   }).pipe(
-    Effect.provide(NodeServices.layer),
+    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)),
     Effect.ensuring(Effect.sync(() => NodeFS.rmSync(directory, { recursive: true, force: true }))),
   );
 });
@@ -182,7 +186,9 @@ it.effect("starts fresh without V1 and never imports over existing V2 state", ()
     }).pipe(Effect.provide(layerDatabase));
   }).pipe(
     Effect.provide(
-      ServerConfig.layerTest(directory, directory).pipe(Layer.provideMerge(NodeServices.layer)),
+      ServerConfig.layerTest(directory, directory).pipe(
+        Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)),
+      ),
     ),
     Effect.ensuring(Effect.sync(() => NodeFS.rmSync(directory, { recursive: true, force: true }))),
   );
@@ -208,7 +214,7 @@ it.effect("removes copies left by a killed start, but not one that is still runn
     );
     assert.equal(NodeFS.readFileSync(destinationPath, "utf8"), "existing V2 database");
   }).pipe(
-    Effect.provide(NodeServices.layer),
+    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)),
     Effect.ensuring(Effect.sync(() => NodeFS.rmSync(directory, { recursive: true, force: true }))),
   );
 });

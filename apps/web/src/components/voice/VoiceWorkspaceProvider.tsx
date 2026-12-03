@@ -271,16 +271,14 @@ export function VoiceSettings() {
       setMicrophones(devices?.filter((device) => device.kind === "audioinput") ?? []);
       setDeviceError(null);
     } catch {
-      setDeviceError(gt("Could not list microphones. Check browser microphone access."));
+      setDeviceError(gt`Could not list microphones. Check browser microphone access.`);
     }
   };
   return (
-    <SettingsSection title={gt("Live voice · This device")}>
+    <SettingsSection title={gt`Live voice · This device`}>
       <SettingsRow
-        title={gt("Speaking voice")}
-        description={gt(
-          "Saved on this device, regardless of the project or environment selected above. Voice changes apply to the next call. Open a connected thread on a host with Codex to load its voices.",
-        )}
+        title={gt`Speaking voice`}
+        description={gt`Saved on this device, regardless of the project or environment selected above. Voice changes apply to the next call. Open a connected thread on a host with Codex to load its voices.`}
         control={
           <Select
             disabled={!enhanced}
@@ -292,15 +290,15 @@ export function VoiceSettings() {
               if (voice !== null) void workspace.setPreferences({ voice });
             }}
           >
-            <SelectTrigger size="sm" aria-label={gt("Speaking voice")}>
+            <SelectTrigger size="sm" aria-label={gt`Speaking voice`}>
               <SelectValue>
                 {enhanced && state.preferences.voice
                   ? state.preferences.voice
-                  : gt("Provider default")}
+                  : gt`Provider default`}
               </SelectValue>
             </SelectTrigger>
             <SelectPopup>
-              <SelectItem value="">{gt("Provider default")}</SelectItem>
+              <SelectItem value="">{gt`Provider default`}</SelectItem>
               {voices.map((voice) => (
                 <SelectItem key={voice} value={voice}>
                   {voice}
@@ -317,7 +315,7 @@ export function VoiceSettings() {
         )}
       </SettingsRow>
       <SettingsRow
-        title={gt("Microphone")}
+        title={gt`Microphone`}
         control={
           <Select
             value={state.preferences.microphoneId}
@@ -328,22 +326,20 @@ export function VoiceSettings() {
               if (microphoneId !== null) void workspace.setPreferences({ microphoneId });
             }}
           >
-            <SelectTrigger size="sm" aria-label={gt("Microphone")}>
+            <SelectTrigger size="sm" aria-label={gt`Microphone`}>
               <SelectValue>
                 {microphones.find((device) => device.deviceId === state.preferences.microphoneId)
                   ?.label ||
-                  (state.preferences.microphoneId
-                    ? gt("Selected microphone")
-                    : gt("System default"))}
+                  (state.preferences.microphoneId ? gt`Selected microphone` : gt`System default`)}
               </SelectValue>
             </SelectTrigger>
             <SelectPopup>
-              <SelectItem value="">{gt("System default")}</SelectItem>
+              <SelectItem value="">{gt`System default`}</SelectItem>
               {microphones
                 .filter((device) => device.deviceId)
                 .map((device, index) => (
                   <SelectItem key={device.deviceId} value={device.deviceId}>
-                    {device.label || gt("Microphone {number}", { number: index + 1 })}
+                    {device.label || gt`Microphone ${{ number: index + 1 }}`}
                   </SelectItem>
                 ))}
             </SelectPopup>
@@ -353,23 +349,21 @@ export function VoiceSettings() {
         {deviceError && <p role="status">{deviceError}</p>}
       </SettingsRow>
       <SettingsRow
-        title={gt("Mute speaker")}
+        title={gt`Mute speaker`}
         control={
           <Switch
-            aria-label={gt("Mute speaker")}
+            aria-label={gt`Mute speaker`}
             checked={state.preferences.outputMuted}
             onCheckedChange={(outputMuted) => void workspace.setPreferences({ outputMuted })}
           />
         }
       />
       <SettingsRow
-        title={gt("Share what I’m viewing")}
-        description={gt(
-          "Shares bounded file, diff and question context with the voice call. Already shared content remains in the conversation.",
-        )}
+        title={gt`Share what I’m viewing`}
+        description={gt`Shares bounded file, diff and question context with the voice call. Already shared content remains in the conversation.`}
         control={
           <Switch
-            aria-label={gt("Share what I’m viewing")}
+            aria-label={gt`Share what I’m viewing`}
             disabled={!enhanced}
             checked={enhanced && state.preferences.shareContext}
             onCheckedChange={(shareContext) => void workspace.setPreferences({ shareContext })}
@@ -394,7 +388,7 @@ function VoicePanel() {
     return null;
   return (
     <aside
-      aria-label={gt("Live voice")}
+      aria-label={gt`Live voice`}
       className="fixed bottom-52 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-xl border bg-background p-3 shadow-lg"
     >
       <div className="flex items-center justify-between gap-2">
@@ -404,12 +398,12 @@ function VoicePanel() {
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
         >
-          {state.target?.title ?? gt("Live voice")} · {state.voice.status}
+          {state.target?.title ?? gt`Live voice`} · {state.voice.status}
         </button>
         {!active && (
           <button
             type="button"
-            aria-label={gt("Close voice panel")}
+            aria-label={gt`Close voice panel`}
             onClick={() => workspace.dismiss()}
           >
             <T>Close</T>
@@ -418,7 +412,7 @@ function VoicePanel() {
         {active && (
           <button
             type="button"
-            aria-label={gt("End voice call")}
+            aria-label={gt`End voice call`}
             onClick={() => void workspace.stop()}
           >
             <T>End</T>
@@ -427,8 +421,8 @@ function VoicePanel() {
       </div>
       <p className="text-xs text-muted-foreground">
         {target?.hasPendingUserInput
-          ? gt("Agent: {status} · needs input", { status: target.runtime?.status ?? "idle" })
-          : gt("Agent: {status}", { status: target?.runtime?.status ?? "idle" })}
+          ? gt`Agent: ${{ status: target.runtime?.status ?? "idle" }} · needs input`
+          : gt`Agent: ${{ status: target?.runtime?.status ?? "idle" }}`}
       </p>
       {state.notice || state.voice.error ? (
         <p role="status" className="mt-2 text-sm">
@@ -438,7 +432,7 @@ function VoicePanel() {
       {active && (
         <div className="my-2 flex gap-3 text-xs">
           <button type="button" onClick={() => workspace.toggleMuted()}>
-            {state.voice.muted ? gt("Unmute mic") : gt("Mute mic")}
+            {state.voice.muted ? gt`Unmute mic` : gt`Mute mic`}
           </button>
           <button
             type="button"
@@ -446,7 +440,7 @@ function VoicePanel() {
               void workspace.setPreferences({ outputMuted: !state.preferences.outputMuted })
             }
           >
-            {state.preferences.outputMuted ? gt("Unmute speaker") : gt("Mute speaker")}
+            {state.preferences.outputMuted ? gt`Unmute speaker` : gt`Mute speaker`}
           </button>
           {state.voice.status === "playback-blocked" && (
             <button type="button" onClick={() => void workspace.resumeAudio()}>
@@ -462,7 +456,7 @@ function VoicePanel() {
             <label className="block text-sm">
               <T>Work thread</T>
               <select
-                aria-label={gt("Voice task")}
+                aria-label={gt`Voice task`}
                 className="mt-1 w-full"
                 value={JSON.stringify([state.target?.environmentId, state.target?.threadId])}
                 onChange={(event) => {
@@ -501,17 +495,15 @@ function VoicePanel() {
               <BasicVoiceNotice />
             )}
           </p>
-          <div aria-label={gt("Voice transcript")} className="space-y-2 text-sm">
+          <div aria-label={gt`Voice transcript`} className="space-y-2 text-sm">
             {state.feed.transcripts.map((entry) => (
               <p key={entry.id}>
-                <strong>{entry.role === "user" ? gt("You") : "Codex"}:</strong> {entry.text}
+                <strong>{entry.role === "user" ? gt`You` : "Codex"}:</strong> {entry.text}
               </p>
             ))}
-            {state.feed.partial.user && (
-              <p>{gt("You: {text}", { text: state.feed.partial.user })}</p>
-            )}
+            {state.feed.partial.user && <p>{gt`You: ${{ text: state.feed.partial.user }}`}</p>}
             {state.feed.partial.assistant && (
-              <p>{gt("Codex: {text}", { text: state.feed.partial.assistant })}</p>
+              <p>{gt`Codex: ${{ text: state.feed.partial.assistant }}`}</p>
             )}
           </div>
         </div>

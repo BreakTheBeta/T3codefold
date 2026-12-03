@@ -47,13 +47,18 @@ async function fetchDesktopRelease(channel: ReleaseChannel): Promise<Release> {
 
 export async function fetchLatestRelease(channel: ReleaseChannel = "stable"): Promise<Release> {
   const key = cacheKey(channel);
-  const cached = sessionStorage.getItem(key);
+  let cached: string | null = null;
+  try {
+    cached = sessionStorage.getItem(key);
+  } catch {}
   if (cached) return JSON.parse(cached);
 
   const data = await fetchDesktopRelease(channel);
 
   if (data?.assets) {
-    sessionStorage.setItem(key, JSON.stringify(data));
+    try {
+      sessionStorage.setItem(key, JSON.stringify(data));
+    } catch {}
   }
 
   return data;

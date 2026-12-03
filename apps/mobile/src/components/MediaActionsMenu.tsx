@@ -45,7 +45,7 @@ export function MediaActionsMenu(props: {
           onActivate={() => setOpen(true)}
           onPress={() => setOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel={gt("Media actions")}
+          accessibilityLabel={gt`Media actions`}
           style={props.style}
         >
           {props.children ? (
@@ -74,7 +74,7 @@ export function MediaActionsMenu(props: {
                   className="max-h-[80%] overflow-hidden rounded-3xl bg-sheet-solid p-4"
                 >
                   <AppText className="mb-3 text-lg font-t3-semibold">
-                    {props.media.title ?? gt("Media actions")}
+                    {props.media.title ?? gt`Media actions`}
                   </AppText>
                   <ScreenScrollView>
                     {props.media.actions.map((action) => (
@@ -117,7 +117,7 @@ export function MediaActionsMenu(props: {
         <View
           accessible
           accessibilityRole="button"
-          accessibilityLabel={gt("Media actions")}
+          accessibilityLabel={gt`Media actions`}
           className="min-h-11 min-w-11 items-center justify-center rounded-md bg-black/60"
         >
           <SymbolView name="ellipsis" size={20} tintColor="#ffffff" type="monochrome" />

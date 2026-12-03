@@ -1,5 +1,4 @@
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, type M } from "gt-i18n";
 import type {
   EnvironmentId,
   ThreadId,
@@ -46,7 +45,7 @@ export interface VoiceWorkspaceDependencies {
   appendContext(target: VoiceTarget, callId: string, text: string): Promise<void>;
   switchRemote?(current: VoiceTarget, destination: VoiceTarget, callId: string): Promise<void>;
   createCallId(): string;
-  resolve?: MFunctionType;
+  resolve?: M;
   savePreferences?(preferences: VoicePreferences): void;
 }
 function sameVoiceTarget(a: VoiceTarget | null, b: VoiceTarget | null) {
@@ -94,7 +93,7 @@ export class VoiceWorkspace {
   private preferencesChanged = false;
   private contextSources = new Map<string, string>();
   private dependencies: VoiceWorkspaceDependencies;
-  private resolve: MFunctionType;
+  private resolve: M;
   constructor(dependencies: VoiceWorkspaceDependencies, preferences?: Partial<VoicePreferences>) {
     this.dependencies = dependencies;
     this.resolve = dependencies.resolve ?? mFallback;
@@ -333,8 +332,7 @@ export class VoiceWorkspace {
         notice: candidates.length
           ? this.resolve(msg("Several threads have that name. Choose a task in the voice panel."))
           : this.resolve(
-              msg("No connected task named “{title}”. Choose a task in the voice panel."),
-              { title },
+              msg`No connected task named “${{ title }}”. Choose a task in the voice panel.`,
             ),
       });
       return;

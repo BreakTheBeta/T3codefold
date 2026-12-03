@@ -28,7 +28,7 @@ export function LocalNotificationSettingsScreen() {
   const gt = useGT();
   const insets = useSafeAreaInsets();
   return (
-    <SettingsScreen title={gt("Notifications")}>
+    <SettingsScreen title={gt`Notifications`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -80,22 +80,18 @@ function LocalNotificationSettingsSection() {
     setGranted(allowed);
     if (allowed) void savePreferences({ notificationsEnabled: true });
     else if (result.value.type === "denied" && !result.value.canAskAgain) {
-      Alert.alert(
-        gt("Notifications disabled"),
-        gt("Open system Settings to enable notifications."),
-        [
-          { text: gt("Cancel"), style: "cancel" },
-          { text: gt("Open Settings"), onPress: () => void Linking.openSettings() },
-        ],
-      );
+      Alert.alert(gt`Notifications disabled`, gt`Open system Settings to enable notifications.`, [
+        { text: gt`Cancel`, style: "cancel" },
+        { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
+      ]);
     }
   };
   return (
-    <SettingsSection title={gt("Agent activity")}>
+    <SettingsSection title={gt`Agent activity`}>
       <SettingsSwitchRow
         icon="bell.badge"
-        label={gt("Device Notifications")}
-        subtitle={gt("While connected in the background")}
+        label={gt`Device Notifications`}
+        subtitle={gt`While connected in the background`}
         disabled={busy || !AsyncResult.isSuccess(preferences)}
         value={
           granted &&

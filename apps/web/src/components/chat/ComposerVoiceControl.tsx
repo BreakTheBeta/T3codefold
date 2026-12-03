@@ -38,10 +38,10 @@ const ComposerVoiceControl = memo(function ComposerVoiceControl(props: {
 
   if (!active) {
     const tooltip = !voice.supported
-      ? gt("Codex voice requires microphone and WebRTC support")
+      ? gt`Codex voice requires microphone and WebRTC support`
       : props.disabled
-        ? (props.disabledReason ?? gt("Codex voice is unavailable while this thread connects"))
-        : (voice.error ?? gt("Call this thread"));
+        ? (props.disabledReason ?? gt`Codex voice is unavailable while this thread connects`)
+        : (voice.error ?? gt`Call this thread`);
     return (
       <VoiceButtonTooltip label={tooltip}>
         <Button
@@ -51,7 +51,7 @@ const ComposerVoiceControl = memo(function ComposerVoiceControl(props: {
           disabled={props.disabled || !voice.supported}
           onPointerDown={preserveComposerFocus}
           onClick={() => void voice.start()}
-          aria-label={gt("Call this thread")}
+          aria-label={gt`Call this thread`}
           data-codex-voice-state={voice.status}
         >
           <MicIcon className="size-4" />
@@ -62,14 +62,14 @@ const ComposerVoiceControl = memo(function ComposerVoiceControl(props: {
 
   const label =
     voice.status === "connecting"
-      ? gt("Connecting…")
+      ? gt`Connecting…`
       : voice.status === "reconnecting"
-        ? gt("Reconnecting…")
+        ? gt`Reconnecting…`
         : voice.status === "playback-blocked"
-          ? gt("Audio paused")
+          ? gt`Audio paused`
           : voice.muted
-            ? gt("Muted")
-            : gt("Voice live");
+            ? gt`Muted`
+            : gt`Voice live`;
   return (
     <div
       className="flex h-8 items-center gap-0.5 rounded-full border border-border/70 bg-muted/50 ps-2 pe-1"
@@ -88,20 +88,20 @@ const ComposerVoiceControl = memo(function ComposerVoiceControl(props: {
       />
       <span className="hidden text-xs text-secondary-label sm:inline">{label}</span>
       {voice.status === "playback-blocked" ? (
-        <VoiceButtonTooltip label={voice.error ?? gt("Resume Codex audio")}>
+        <VoiceButtonTooltip label={voice.error ?? gt`Resume Codex audio`}>
           <Button
             type="button"
             size="icon-xs"
             variant="warning-outline"
             onPointerDown={preserveComposerFocus}
             onClick={() => void voice.resumeAudio()}
-            aria-label={gt("Resume Codex audio")}
+            aria-label={gt`Resume Codex audio`}
           >
             <Volume2Icon className="size-3.5" />
           </Button>
         </VoiceButtonTooltip>
       ) : null}
-      <VoiceButtonTooltip label={voice.muted ? gt("Unmute microphone") : gt("Mute microphone")}>
+      <VoiceButtonTooltip label={voice.muted ? gt`Unmute microphone` : gt`Mute microphone`}>
         <Button
           type="button"
           size="icon-xs"
@@ -109,19 +109,19 @@ const ComposerVoiceControl = memo(function ComposerVoiceControl(props: {
           disabled={voice.status === "connecting"}
           onPointerDown={preserveComposerFocus}
           onClick={voice.toggleMuted}
-          aria-label={voice.muted ? gt("Unmute microphone") : gt("Mute microphone")}
+          aria-label={voice.muted ? gt`Unmute microphone` : gt`Mute microphone`}
         >
           {voice.muted ? <MicOffIcon className="size-3.5" /> : <MicIcon className="size-3.5" />}
         </Button>
       </VoiceButtonTooltip>
-      <VoiceButtonTooltip label={gt("End Codex voice")}>
+      <VoiceButtonTooltip label={gt`End Codex voice`}>
         <Button
           type="button"
           size="icon-xs"
           variant="ghost-destructive"
           onPointerDown={preserveComposerFocus}
           onClick={() => void voice.stop()}
-          aria-label={gt("End Codex voice")}
+          aria-label={gt`End Codex voice`}
         >
           <PhoneOffIcon className="size-3.5" />
         </Button>
@@ -151,7 +151,7 @@ export function CodexComposerVoiceControl(props: {
       voice={props.voice}
       disabled={props.disabled || !versionSupported}
       {...(!versionSupported
-        ? { disabledReason: gt("Update Codex to 0.145.0 or newer to use voice") }
+        ? { disabledReason: gt`Update Codex to 0.145.0 or newer to use voice` }
         : {})}
     />
   );

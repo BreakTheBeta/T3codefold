@@ -1,7 +1,12 @@
 import { ControllerPressable } from "../../controller/ControllerPressable";
 import { useControllerRegionId } from "../../controller/ControllerRegion";
-import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-order";
+import {
+  NAVIGATION_TAB_LABELS,
+  selectedNavigationTab,
+  visibleNavigationTabs,
+} from "./navigation-tab-order";
 import { requireNativeView } from "expo";
+import { msg, useGT, useMessages } from "gt-react-native";
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import {
   Keyboard,
@@ -40,6 +45,9 @@ interface NativeNavigationProps extends ViewProps {
   readonly rail: boolean;
   readonly floating: boolean;
   readonly tabs: readonly string[];
+  readonly tabTitles: Readonly<Record<string, string>>;
+  readonly expandedTabTitles: Readonly<Record<string, string>>;
+  readonly newThreadTitle: string;
   readonly selectedTab: AndroidWorkspaceNavigationTab;
   readonly dark: boolean;
   readonly textScale: number;
@@ -59,6 +67,12 @@ interface NativeNavigationProps extends ViewProps {
   readonly onNewThread: () => void;
   readonly onOverlayChange: (event: NativeSyntheticEvent<{ readonly overlay: boolean }>) => void;
 }
+
+const TAB_TITLES = {
+  ...NAVIGATION_TAB_LABELS,
+  threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
+  settings: msg("Settings"),
+};
 
 const NativeNavigation = requireNativeView<NativeNavigationProps>("T3WorkspaceNavigation");
 
@@ -90,6 +104,8 @@ export function AndroidWorkspaceNavigation(props: {
 }) {
   const regionId = useControllerRegionId("navigation");
   const workspace = useWorkspaceTabs()!;
+  const gt = useGT();
+  const m = useMessages();
   const order = useNavigationTabOrder();
   const hidden = useHiddenNavigationTabs();
   const root = useAndroidWorkspaceRoot();
@@ -129,7 +145,9 @@ export function AndroidWorkspaceNavigation(props: {
     // The provider renders inside the root stack's layout, so the container's root state is
     // that stack's current state.
     const rootState = rootNavigationRef.getRootState();
-    if (root && rootState) {
+    const alreadyHome =
+      tab !== "settings" && rootState?.routes.length === 1 && rootState.routes[0]?.name === "Home";
+    if (root && rootState && !alreadyHome) {
       navigation.dispatch({
         ...CommonActions.reset(
           androidWorkspaceTabNavigationState(rootState, tab, layout.usesSplitView),
@@ -159,6 +177,9 @@ export function AndroidWorkspaceNavigation(props: {
         rail={rail}
         floating={floating}
         tabs={tabs}
+        tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
+        expandedTabTitles={{ pullRequests: gt`Pull requests` }}
+        newThreadTitle={gt`New thread`}
         selectedTab={selectedTab}
         dark={themeAppearance === "dark"}
         textScale={scale}

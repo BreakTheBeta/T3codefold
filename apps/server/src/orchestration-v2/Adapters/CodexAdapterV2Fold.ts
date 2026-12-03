@@ -1,7 +1,6 @@
 /**
- * Fold's additions to CodexAdapterV2: live realtime voice per native thread, app
- * permission prompts, and ChatGPT-managed sessions (token rotation and sharing errors). Kept out of the upstream
- * adapter so it carries only the seams.
+ * Fold's additions to CodexAdapterV2: live realtime voice per native thread
+ * and ChatGPT-managed sessions (token rotation and sharing errors).
  */
 import type {
   CodexSettings,
@@ -13,7 +12,6 @@ import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import type * as CodexClient from "effect-codex-app-server/client";
-import type * as CodexSchema from "effect-codex-app-server/schema";
 
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { classifyCodexManagedError } from "../../provider/CodexManagedErrors.ts";
@@ -23,22 +21,6 @@ import {
   type CodexRealtimeVoice,
 } from "../../provider/codexRealtimeVoice.ts";
 import { makeManagedCodexClient } from "./CodexManagedClient.ts";
-
-/**
- * Prompt for an app permission request: its nonblank reason, else the paths it
- * asked for, so a reasonless request still says what it wants.
- */
-export function codexPermissionApprovalPrompt(
-  input: Pick<CodexSchema.PermissionsRequestApprovalParams, "reason" | "permissions">,
-): string | undefined {
-  const reason = input.reason?.trim();
-  if (reason) return reason;
-  const paths = [
-    ...(input.permissions.fileSystem?.read ?? []),
-    ...(input.permissions.fileSystem?.write ?? []),
-  ];
-  return paths.length > 0 ? `Access: ${paths.join(", ")}` : undefined;
-}
 
 /** Codex limit codes, plus ChatGPT sharing's own usage limit on managed sessions. */
 export function isCodexUsageLimitCode(code: string | null | undefined): boolean {

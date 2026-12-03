@@ -15,7 +15,7 @@ export function useCodexRealtimeVoice(input: {
 }) {
   const gt = useGT();
   const { workspace, state } = useVoiceWorkspace();
-  const { environmentId, threadId, enabled, title = gt("Current thread") } = input;
+  const { environmentId, threadId, enabled, title = gt`Current thread` } = input;
   const destination = state.targets.find(
     (target) => target.threadId === threadId && target.environmentId === environmentId,
   );

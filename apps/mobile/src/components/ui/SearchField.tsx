@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { type TextInputInstance, View } from "react-native";
 import { ControllerPressable } from "../../features/controller/ControllerPressable";
 
@@ -26,6 +26,21 @@ export function SearchField({
   onChangeText,
 }: SearchFieldProps) {
   const { scale, mediumIconSize } = useAndroidControlSizing();
+  // The owner's query can reach this field several commits after a keystroke. Show the native
+  // text locally and skip `value`s this field sent itself, so a late one cannot rewrite the field.
+  const [field, setField] = useState({ text: value, value, sent: [] as string[] });
+  if (field.value !== value) {
+    const echo = field.sent.indexOf(value);
+    setField(
+      echo === -1
+        ? { text: value, value, sent: [] }
+        : { text: field.text, value, sent: field.sent.slice(echo + 1) },
+    );
+  }
+  const changeText = (text: string) => {
+    setField((current) => ({ ...current, text, sent: [...current.sent, text] }));
+    onChangeText(text);
+  };
   return (
     <View
       className="min-w-0 flex-1 flex-row items-center rounded-full border border-input-border bg-input"
@@ -55,20 +70,20 @@ export function SearchField({
         selectionHandleColorClassName="accent-focus"
         className="min-h-0 w-full min-w-0 rounded-none border-0 bg-transparent px-0 font-sans text-base text-foreground"
         style={{ minHeight: Math.max(48, 42 * scale), paddingVertical: 7 * scale }}
-        value={value}
-        onChangeText={onChangeText}
+        value={field.text}
+        onChangeText={changeText}
       />
-      {value.length > 0 ? (
+      {field.text.length > 0 ? (
         <ControllerPressable
           accessibilityLabel={clearAccessibilityLabel}
           accessibilityRole="button"
           hitSlop={10}
           onActivate={() => {
-            onChangeText("");
+            changeText("");
             inputRef.current?.focus();
           }}
           onPress={() => {
-            onChangeText("");
+            changeText("");
             inputRef.current?.focus();
           }}
         >

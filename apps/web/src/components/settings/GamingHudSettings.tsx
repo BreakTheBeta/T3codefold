@@ -22,21 +22,19 @@ export function GamingHudSettings() {
     <>
       <SettingsRow
         {...searchableSetting("gaming-hud")}
-        description={gt(
-          "Keep agent activity above other apps without capturing clicks or keyboard input. Use borderless or windowed games. Turn this off here to hide the HUD.",
-        )}
+        description={gt`Keep agent activity above other apps without capturing clicks or keyboard input. Use borderless or windowed games. Turn this off here to hide the HUD.`}
         control={
           <Switch
             checked={enabled}
             onCheckedChange={(checked) => updateClientSettings({ gamingHudEnabled: checked })}
-            aria-label={gt("Gaming HUD")}
+            aria-label={gt`Gaming HUD`}
           />
         }
       />
       {enabled ? (
         <SettingsRow
           {...searchableSetting("gaming-hud-corner")}
-          description={gt("Shown on the display containing the T3 Code window.")}
+          description={gt`Shown on the display containing the T3 Code window.`}
           control={
             <Select
               value={position}
@@ -50,7 +48,7 @@ export function GamingHudSettings() {
                   updateClientSettings({ gamingHudPosition: value });
               }}
             >
-              <SelectTrigger size="sm" aria-label={gt("HUD corner")}>
+              <SelectTrigger size="sm" aria-label={gt`HUD corner`}>
                 <SelectValue>{messages(positions[position])}</SelectValue>
               </SelectTrigger>
               <SelectPopup>

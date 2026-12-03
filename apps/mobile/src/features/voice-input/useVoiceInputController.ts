@@ -17,6 +17,7 @@ export function useVoiceInputController(input: {
   readonly readDraftMessage: () => string | null;
   readonly selection: ComposerEditorSelection;
   readonly disabled?: boolean;
+  readonly hidden?: boolean;
   readonly onChangeDraftMessage: (value: string) => void;
   readonly onChangeSelection: (selection: ComposerEditorSelection) => void;
 }) {
@@ -38,7 +39,7 @@ export function useVoiceInputController(input: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronizes voice ownership with route focus, or the lifetime of a standalone modal field
   useEffect(() => {
     const ownerKey = input.ownerKey;
-    if (!ownerKey) return;
+    if (!ownerKey || input.hidden) return;
     const focus = () => session.setOwnerFocused(ownerKey, true);
     const blur = () => session.setOwnerFocused(ownerKey, false);
     if (!navigation || navigation.isFocused()) focus();
@@ -49,7 +50,7 @@ export function useVoiceInputController(input: {
       stopBlur?.();
       blur();
     };
-  }, [input.ownerKey, navigation, session]);
+  }, [input.hidden, input.ownerKey, navigation, session]);
 
   const start = useCallback(() => {
     const captured = latestInput.current;

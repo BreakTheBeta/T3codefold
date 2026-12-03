@@ -1,3 +1,4 @@
+import { EnvironmentId } from "@t3tools/contracts";
 import type { StaticScreenProps } from "@react-navigation/native";
 import { IssueCommentComposer } from "../issues/IssueCommentComposer";
 import { useControllerRegionId, useControllerSurfaceId } from "../controller/ControllerRegion";
@@ -79,7 +80,9 @@ export function ComponentCatalogScreen({
           ownerKey="controller-issue-fixture"
           label="Controller fixture"
           blocked={null}
-          posting={false}
+          environmentId={EnvironmentId.make("controller-fixture")}
+          issueUrl="https://example.invalid/controller-fixture"
+          audiences={false}
           bottomInset={insets.bottom}
           onSubmit={async () => false}
           onHeightChange={() => {}}

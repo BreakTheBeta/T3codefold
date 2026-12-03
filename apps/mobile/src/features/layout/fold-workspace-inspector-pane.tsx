@@ -85,7 +85,7 @@ export function FoldWorkspaceInspectorPane(props: {
     <View nativeID="t3-controller-pane:inspector" className="shrink-0 flex-row">
       {visible && !props.fixedDivider && panes.auxiliaryPaneWidthRange !== null ? (
         <FoldWorkspacePaneDivider
-          accessibilityLabel={gt("Resize detail pane")}
+          accessibilityLabel={gt`Resize detail pane`}
           width={width}
           range={panes.auxiliaryPaneWidthRange}
           maximized={panes.auxiliaryPaneMaximized}
@@ -129,9 +129,7 @@ export function FoldWorkspaceInspectorPane(props: {
             <View className="h-12 flex-row items-center justify-end bg-header px-2">
               <AndroidHeaderIconButton
                 accessibilityLabel={
-                  panes.auxiliaryPaneMaximized
-                    ? gt("Restore detail pane")
-                    : gt("Maximize detail pane")
+                  panes.auxiliaryPaneMaximized ? gt`Restore detail pane` : gt`Maximize detail pane`
                 }
                 icon={
                   panes.auxiliaryPaneMaximized
@@ -145,7 +143,7 @@ export function FoldWorkspaceInspectorPane(props: {
           <RenderErrorBoundary
             resetKeys={[props.pathname]}
             renderFallback={(fallback) => (
-              <RenderFailureView {...fallback} title={gt("The inspector couldn't be displayed")} />
+              <RenderFailureView {...fallback} title={gt`The inspector couldn't be displayed`} />
             )}
           >
             <InspectorRenderer render={retainedInspector.render} />

@@ -18,7 +18,11 @@ import { selectedPullRequestKey } from "../../pull-requests/pullRequestSelection
 import { AndroidHomeFabLayout } from "../../home/AndroidHomeFab";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "./AndroidWorkspaceTabsProvider";
-import { WorkspaceTabsContext, useWorkspaceTabs } from "./WorkspaceTabsContext";
+import {
+  WorkspaceTabsContext,
+  useWorkspaceTabControls,
+  useWorkspaceTabsSelector,
+} from "./WorkspaceTabsContext";
 import { WorkspaceTabPanes } from "./WorkspaceTabPanes";
 import { WorkspaceThreadSidebar } from "./WorkspaceThreadSidebar";
 import { WorkspaceAppBarScope } from "../../../components/ui/WorkspaceAppBar.android";
@@ -27,7 +31,8 @@ import { WorkspaceTabSwitcher } from "./AndroidWorkspaceNavigation";
 /** The Home route in the sidebar column: the selected tab's list. */
 export function AndroidWorkspaceSidebar() {
   const gt = useGT();
-  const workspace = useWorkspaceTabs()!;
+  const controls = useWorkspaceTabControls()!;
+  const selectedTab = useWorkspaceTabsSelector((state) => state.selectedTab)!;
   const navigationRegionId = useControllerRegionId("navigation");
   const enabled = useEnabledNavigationTabs();
   const insets = useSafeAreaInsets();
@@ -37,11 +42,10 @@ export function AndroidWorkspaceSidebar() {
   const selectedIssue = useNavigationState(selectedIssueKey);
   // Settings and the one-page tabs cover the sidebar.
   const coveredByPage =
-    (useAndroidWorkspaceRoot()?.settingsOpen ?? false) ||
-    !workspaceUsesColumns(workspace.state.selectedTab);
+    (useAndroidWorkspaceRoot()?.settingsOpen ?? false) || !workspaceUsesColumns(selectedTab);
   // Fold's split sidebar keeps the New thread FAB instead of upstream's floating tabs.
   const context = {
-    ...workspace,
+    ...controls,
     bottomClearance: Math.max(insets.bottom, 12) + fabClearance + 16,
   };
   if (enabled.length === 0) return <WorkspaceNoTabs />;
@@ -56,7 +60,7 @@ export function AndroidWorkspaceSidebar() {
       >
         <WorkspaceTabSwitcher className="flex-1" />
         <AndroidHeaderIconButton
-          accessibilityLabel={gt("Open settings")}
+          accessibilityLabel={gt`Open settings`}
           icon="gearshape"
           onPress={() => openWorkspaceTab("settings")}
         />
@@ -64,7 +68,7 @@ export function AndroidWorkspaceSidebar() {
       <AndroidHomeFabLayout sidebar disabled={coveredByPage} onStartNewTask={startNewTask}>
         <WorkspaceTabPanes
           tabs={NAVIGATION_TAB_ORDER}
-          selected={workspace.state.selectedTab}
+          selected={selectedTab}
           renderTab={(tab) =>
             tab === "threads" ? (
               <WorkspaceThreadSidebar />

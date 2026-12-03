@@ -5,6 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -199,7 +200,7 @@ const withDirectory = <A, E, R>(
     Effect.sync(() => NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), prefix))),
     use,
     (directory) => Effect.sync(() => NodeFS.rmSync(directory, { recursive: true, force: true })),
-  ).pipe(Effect.provide(NodeServices.layer));
+  ).pipe(Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest)));
 
 const openReadOnly = <A>(path: string, use: (database: NodeSqlite.DatabaseSync) => A): A => {
   const database = new NodeSqlite.DatabaseSync(path, { readOnly: true });

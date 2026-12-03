@@ -36,7 +36,7 @@ import { ControllerPressable } from "../controller/ControllerPressable";
 import { controllerNavigation } from "../controller/controllerNavigation";
 
 import { OverlayPortal } from "../../components/ui/OverlayPortal";
-import { useFormattingLocale } from "../../i18n/I18nProvider";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import {
@@ -105,8 +105,8 @@ export function CustomSnoozeSheet(props: Props) {
     if (!snoozedUntil) {
       setError(
         mode === "date"
-          ? gt("Choose a date and time in the future.")
-          : gt("Enter a positive duration."),
+          ? gt`Choose a date and time in the future.`
+          : gt`Enter a positive duration.`,
       );
       return;
     }
@@ -139,8 +139,8 @@ export function CustomSnoozeSheet(props: Props) {
                   </T>
                 </AppText>
                 <SnoozeControllerField
-                  label={gt("Mode")}
-                  value={mode === "date" ? gt("Date and time") : gt("Duration")}
+                  label={gt`Mode`}
+                  value={mode === "date" ? gt`Date and time` : gt`Duration`}
                   initial
                   onAdjust={() => {
                     setMode((current) => (current === "date" ? "duration" : "date"));
@@ -150,17 +150,17 @@ export function CustomSnoozeSheet(props: Props) {
                 {mode === "date" ? (
                   <>
                     <SnoozeControllerField
-                      label={gt("Day")}
+                      label={gt`Day`}
                       value={localSnoozeDate(date)}
                       onAdjust={(direction) => adjustDate("day", direction)}
                     />
                     <SnoozeControllerField
-                      label={gt("Hour")}
+                      label={gt`Hour`}
                       value={String(date.getHours()).padStart(2, "0")}
                       onAdjust={(direction) => adjustDate("hour", direction)}
                     />
                     <SnoozeControllerField
-                      label={gt("Minute")}
+                      label={gt`Minute`}
                       value={String(date.getMinutes()).padStart(2, "0")}
                       onAdjust={(direction) => adjustDate("minute", direction)}
                     />
@@ -168,7 +168,7 @@ export function CustomSnoozeSheet(props: Props) {
                 ) : (
                   <>
                     <SnoozeControllerField
-                      label={gt("Duration")}
+                      label={gt`Duration`}
                       value={String(amount)}
                       onAdjust={(direction) => {
                         setAmount((current) => Math.max(1, Math.min(99, current + direction)));
@@ -176,7 +176,7 @@ export function CustomSnoozeSheet(props: Props) {
                       }}
                     />
                     <SnoozeControllerField
-                      label={gt("Unit")}
+                      label={gt`Unit`}
                       value={m(units.find((entry) => entry.value === unit)!.label)}
                       onAdjust={(direction) => {
                         setUnit((current) => {
@@ -197,7 +197,7 @@ export function CustomSnoozeSheet(props: Props) {
                   controllerKey="confirm-snooze"
                   footer
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Confirm snooze")}
+                  accessibilityLabel={gt`Confirm snooze`}
                   onActivate={submit}
                   onPress={submit}
                   className="min-h-12 items-center justify-center rounded-xl bg-primary px-4 py-3"
@@ -209,7 +209,7 @@ export function CustomSnoozeSheet(props: Props) {
                 <ControllerPressable
                   controllerKey="cancel-snooze"
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Cancel snooze")}
+                  accessibilityLabel={gt`Cancel snooze`}
                   onActivate={props.onClose}
                   onPress={props.onClose}
                   className="min-h-12 items-center justify-center rounded-xl bg-secondary px-4 py-3"
@@ -275,7 +275,7 @@ export function CustomSnoozeSheet(props: Props) {
                 verticalArrangement={{ spacedBy: 16 }}
                 modifiers={[fillMaxWidth(), padding(24, 24, 24, 16)]}
               >
-                <Text style={titleTypography}>{gt("Custom snooze")}</Text>
+                <Text style={titleTypography}>{gt`Custom snooze`}</Text>
                 <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
                   <SegmentedControl
                     variant="card"
@@ -379,14 +379,14 @@ export function CustomSnoozeSheet(props: Props) {
                     onClick={props.onClose}
                     colors={{ contentColor: colors["--color-foreground"] }}
                   >
-                    <Text style={bodyTypography}>{gt("Cancel")}</Text>
+                    <Text style={bodyTypography}>{gt`Cancel`}</Text>
                   </TextButton>
                   <TextButton
                     onClick={submit}
                     colors={{ contentColor: colors["--color-foreground"] }}
                   >
                     <Text style={bodyTypography}>
-                      {gt("Snooze", { $context: "verb, confirm button" })}
+                      {gt({ context: "verb, confirm button" })`Snooze`}
                     </Text>
                   </TextButton>
                 </Row>

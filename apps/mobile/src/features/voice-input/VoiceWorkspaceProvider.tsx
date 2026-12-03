@@ -342,7 +342,7 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
           setAudioError(null);
         } catch (error) {
           setAudioError(
-            error instanceof Error ? error.message : gt("Could not change audio output."),
+            error instanceof Error ? error.message : gt`Could not change audio output.`,
           );
         }
       },
@@ -511,7 +511,7 @@ export function VoiceSettings() {
         );
       setDeviceError(null);
     } catch {
-      setDeviceError(gt("Could not list microphones. Check microphone access in system settings."));
+      setDeviceError(gt`Could not list microphones. Check microphone access in system settings.`);
     }
   };
   return (
@@ -527,23 +527,23 @@ export function VoiceSettings() {
         </Text>
       ) : null}
 
-      <VoiceSection title={gt("Voice and microphone")}>
+      <VoiceSection title={gt`Voice and microphone`}>
         <VoiceSettingsRow
           icon="waveform"
-          label={gt("Refresh voice devices")}
-          value={enhanced ? gt("Voices and microphones") : gt("Microphones")}
+          label={gt`Refresh voice devices`}
+          value={enhanced ? gt`Voices and microphones` : gt`Microphones`}
           onPress={() => void refresh()}
         />
         {enhanced ? (
           <View className="gap-2 border-t border-border px-4 py-3">
-            <Text className="text-sm font-t3-medium text-foreground">{gt("Speaking voice")}</Text>
+            <Text className="text-sm font-t3-medium text-foreground">{gt`Speaking voice`}</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerClassName="gap-2"
             >
               <VoiceChoiceChip
-                label={gt("Provider default")}
+                label={gt`Provider default`}
                 selected={!state.preferences.voice}
                 onPress={() => void workspace.setPreferences({ voice: "" })}
               />
@@ -557,19 +557,19 @@ export function VoiceSettings() {
               ))}
             </ScrollView>
             <Text className="text-xs text-foreground-muted">
-              {gt("Changes apply to the next call.")}
+              {gt`Changes apply to the next call.`}
             </Text>
           </View>
         ) : null}
         <View className="gap-2 border-t border-border px-4 py-3">
-          <Text className="text-sm font-t3-medium text-foreground">{gt("Microphone")}</Text>
+          <Text className="text-sm font-t3-medium text-foreground">{gt`Microphone`}</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerClassName="gap-2"
           >
             <VoiceChoiceChip
-              label={gt("System default")}
+              label={gt`System default`}
               selected={!state.preferences.microphoneId}
               onPress={() => void workspace.setPreferences({ microphoneId: "" })}
             />
@@ -587,10 +587,10 @@ export function VoiceSettings() {
         </View>
       </VoiceSection>
 
-      <VoiceSection title={gt("Call audio")}>
+      <VoiceSection title={gt`Call audio`}>
         <VoiceSettingsRow
           icon={audio.speaker ? "speaker.wave.2.fill" : "iphone"}
-          label={gt("Audio output")}
+          label={gt`Audio output`}
           value={audio.audioRoute}
           onPress={() => void audio.chooseAudioOutput()}
         />
@@ -598,7 +598,7 @@ export function VoiceSettings() {
           <View className="border-t border-border">
             <VoiceSettingsRow
               icon="plus"
-              label={gt("Increase call volume")}
+              label={gt`Increase call volume`}
               onPress={() => audio.volumeUp()}
             />
           </View>
@@ -606,18 +606,18 @@ export function VoiceSettings() {
         <View className="border-t border-border">
           <VoiceSwitchRow
             icon="speaker.wave.2.fill"
-            label={gt("Mute speaker")}
+            label={gt`Mute speaker`}
             value={state.preferences.outputMuted}
             onValueChange={(outputMuted) => void workspace.setPreferences({ outputMuted })}
           />
         </View>
       </VoiceSection>
 
-      <VoiceSection title={gt("Context")}>
+      <VoiceSection title={gt`Context`}>
         <VoiceSwitchRow
           icon="eye"
-          label={gt("Share what I’m viewing")}
-          subtitle={gt("Files, diffs and questions only")}
+          label={gt`Share what I’m viewing`}
+          subtitle={gt`Files, diffs and questions only`}
           disabled={!enhanced}
           value={enhanced && state.preferences.shareContext}
           onValueChange={(shareContext) => void workspace.setPreferences({ shareContext })}
@@ -650,7 +650,7 @@ function VoicePanel() {
     <View
       nativeID={regionId}
       collapsable={false}
-      accessibilityLabel={gt("Live voice")}
+      accessibilityLabel={gt`Live voice`}
       className="mx-3 mb-3 overflow-hidden rounded-[24px] border border-border bg-card shadow-xl shadow-adaptive-black-a10-a25"
       style={{
         marginLeft: Math.max(insets.left, 12),
@@ -662,7 +662,7 @@ function VoicePanel() {
       <View className="min-h-[76px] flex-row items-center gap-3 px-3 py-2.5">
         <Pressable
           accessibilityLabel={
-            expanded ? gt("Collapse live voice controls") : gt("Expand live voice controls")
+            expanded ? gt`Collapse live voice controls` : gt`Expand live voice controls`
           }
           accessibilityRole="button"
           accessibilityState={{ expanded }}
@@ -682,15 +682,15 @@ function VoicePanel() {
             <View className="flex-row items-center gap-2">
               <View className="size-2 rounded-full bg-success" />
               <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
-                {state.voice.status === "live" ? gt("Live with Codex") : state.voice.status}
+                {state.voice.status === "live" ? gt`Live with Codex` : state.voice.status}
               </Text>
             </View>
             <Text className="text-base font-t3-bold text-foreground" numberOfLines={1}>
-              {state.target?.title ?? gt("Live voice")}
+              {state.target?.title ?? gt`Live voice`}
             </Text>
             <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-              {gt("Agent {status}", { status: target?.runtime?.status ?? "idle" })}
-              {target?.hasPendingUserInput ? gt(" · needs input") : ""}
+              {gt`Agent ${{ status: target?.runtime?.status ?? "idle" }}`}
+              {target?.hasPendingUserInput ? gt` · needs input` : ""}
             </Text>
           </View>
           <SymbolView
@@ -703,9 +703,7 @@ function VoicePanel() {
         {active ? (
           <View className="flex-row items-center gap-1">
             <ComposerToolbarButton
-              accessibilityLabel={
-                state.voice.muted ? gt("Unmute microphone") : gt("Mute microphone")
-              }
+              accessibilityLabel={state.voice.muted ? gt`Unmute microphone` : gt`Mute microphone`}
               active={state.voice.muted}
               icon={state.voice.muted ? "mic.slash" : "mic"}
               onPress={() => workspace.toggleMuted()}
@@ -713,7 +711,7 @@ function VoicePanel() {
             />
             <ComposerToolbarButton
               accessibilityLabel={
-                state.preferences.outputMuted ? gt("Unmute speaker") : gt("Mute speaker")
+                state.preferences.outputMuted ? gt`Unmute speaker` : gt`Mute speaker`
               }
               active={state.preferences.outputMuted}
               icon="speaker.wave.2.fill"
@@ -723,7 +721,7 @@ function VoicePanel() {
               showChevron={false}
             />
             <ComposerToolbarButton
-              accessibilityLabel={gt("End voice call")}
+              accessibilityLabel={gt`End voice call`}
               icon="phone.down.fill"
               onPress={() => void workspace.stop()}
               showChevron={false}
@@ -732,7 +730,7 @@ function VoicePanel() {
           </View>
         ) : (
           <ComposerToolbarButton
-            accessibilityLabel={gt("Close voice panel")}
+            accessibilityLabel={gt`Close voice panel`}
             icon="xmark"
             onPress={() => workspace.dismiss()}
             showChevron={false}
@@ -747,7 +745,7 @@ function VoicePanel() {
       {expanded && (
         <ScrollView className="border-t border-border px-3" showsVerticalScrollIndicator={false}>
           <VoiceSettings />
-          <VoiceSection title={gt("Voice task")}>
+          <VoiceSection title={gt`Voice task`}>
             <View className="gap-2 px-4 py-3">
               <ScrollView
                 horizontal
@@ -769,12 +767,12 @@ function VoicePanel() {
               {state.view ? (
                 <VoiceSettingsRow
                   icon="arrow.right.circle"
-                  label={gt("Switch to viewed task")}
+                  label={gt`Switch to viewed task`}
                   value={
                     state.target?.companion &&
                     state.target.environmentId === state.view.environmentId
-                      ? gt("Keeps this call connected")
-                      : gt("Reconnects this call")
+                      ? gt`Keeps this call connected`
+                      : gt`Reconnects this call`
                   }
                   onPress={() => {
                     if (state.view) void workspace.start(state.view);
@@ -787,12 +785,12 @@ function VoicePanel() {
           state.feed.partial.user ||
           state.feed.partial.assistant ? (
             <View className="pt-4">
-              <VoiceSection title={gt("Transcript")}>
+              <VoiceSection title={gt`Transcript`}>
                 <View className="gap-3 px-4 py-3">
                   {state.feed.transcripts.map((entry) => (
                     <View key={entry.id} className="gap-0.5">
                       <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
-                        {entry.role === "user" ? gt("You") : "Codex"}
+                        {entry.role === "user" ? gt`You` : "Codex"}
                       </Text>
                       <Text className="text-sm leading-normal text-foreground">{entry.text}</Text>
                     </View>
@@ -808,7 +806,7 @@ function VoicePanel() {
           ) : null}
           <Text className="px-2 pb-3 pt-4 text-xs leading-normal text-foreground-muted">
             {workspace.hasVoiceEvents
-              ? gt("Say ‘end voice call’ or ‘switch voice to [thread title]’.")
+              ? gt`Say ‘end voice call’ or ‘switch voice to [thread title]’.`
               : messages(BASIC_VOICE_NOTICE)}
           </Text>
         </ScrollView>

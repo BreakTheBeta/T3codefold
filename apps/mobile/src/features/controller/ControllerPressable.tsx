@@ -1,6 +1,6 @@
 import { ControllerScope } from "./controllerScope";
-import { use, useEffect, useId, useEffectEvent } from "react";
-import { Platform, Pressable, View, type PressableProps } from "react-native";
+import { use, useEffect, useId, useEffectEvent, type Ref } from "react";
+import { Platform, Pressable, View, type PressableProps, type ViewInstance } from "react-native";
 import { controllerTargets } from "./controllerTargets";
 
 export function ControllerPressable({
@@ -16,6 +16,7 @@ export function ControllerPressable({
   touchPassthrough = false,
   ...props
 }: PressableProps & {
+  readonly ref?: Ref<ViewInstance>;
   readonly controllerKey?: string;
   readonly choice?: boolean;
   readonly voiceAction?: "voice" | "voiceFinish" | "voiceCancel";

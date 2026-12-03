@@ -118,13 +118,11 @@ export function ThemeBackdropSettingsRows() {
     <>
       <SettingsRow
         {...searchableSetting("theme-backdrop")}
-        description={gt(
-          "Paint splatter and grain behind the conversation on every theme, in its own colors.",
-        )}
+        description={gt`Paint splatter and grain behind the conversation on every theme, in its own colors.`}
         resetAction={
           isThemeBackdropCustomized(settings) ? (
             <SettingResetButton
-              ariaLabel={gt("Reset splatter backdrop to default")}
+              ariaLabel={gt`Reset splatter backdrop to default`}
               onClick={() => updateSettings(THEME_BACKDROP_DEFAULTS)}
             />
           ) : null
@@ -135,7 +133,7 @@ export function ThemeBackdropSettingsRows() {
             onCheckedChange={(checked) =>
               updateSettings({ themeBackdropEnabled: Boolean(checked) })
             }
-            aria-label={gt("Show the splatter backdrop")}
+            aria-label={gt`Show the splatter backdrop`}
           />
         }
       />
@@ -144,7 +142,7 @@ export function ThemeBackdropSettingsRows() {
         <>
           <SettingsRow
             {...searchableSetting("theme-backdrop-colors")}
-            description={gt("Match the active theme's accent colors, or pick your own paint.")}
+            description={gt`Match the active theme's accent colors, or pick your own paint.`}
             control={
               <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
                 {settings.themeBackdropColors
@@ -180,10 +178,10 @@ export function ThemeBackdropSettingsRows() {
                     <SelectTrigger
                       size="sm"
                       className="w-full min-w-0"
-                      aria-label={gt("Splatter colors")}
+                      aria-label={gt`Splatter colors`}
                     >
                       <SelectValue>
-                        {settings.themeBackdropColors ? gt("Custom") : gt("Match theme")}
+                        {settings.themeBackdropColors ? gt`Custom` : gt`Match theme`}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -202,7 +200,7 @@ export function ThemeBackdropSettingsRows() {
 
           <SettingsRow
             {...searchableSetting("theme-backdrop-intensity")}
-            description={gt("How strongly the paint shows through.")}
+            description={gt`How strongly the paint shows through.`}
             control={
               <div className="flex w-full items-center gap-3 sm:w-52">
                 <output
@@ -212,7 +210,7 @@ export function ThemeBackdropSettingsRows() {
                   {settings.themeBackdropIntensity}%
                 </output>
                 <input
-                  aria-label={gt("Splatter intensity")}
+                  aria-label={gt`Splatter intensity`}
                   className="settings-slider min-w-0 flex-1"
                   id="theme-backdrop-intensity-input"
                   max={MAX_THEME_BACKDROP_INTENSITY}
@@ -238,7 +236,7 @@ export function ThemeBackdropSettingsRows() {
 
           <SettingsRow
             {...searchableSetting("theme-backdrop-amount")}
-            description={gt("How much paint is scattered across the canvas, beyond the corners.")}
+            description={gt`How much paint is scattered across the canvas, beyond the corners.`}
             control={
               <div className="flex w-full items-center gap-3 sm:w-52">
                 <output
@@ -248,7 +246,7 @@ export function ThemeBackdropSettingsRows() {
                   {settings.themeBackdropAmount}%
                 </output>
                 <input
-                  aria-label={gt("Splatter amount")}
+                  aria-label={gt`Splatter amount`}
                   className="settings-slider min-w-0 flex-1"
                   id="theme-backdrop-amount-input"
                   max={MAX_THEME_BACKDROP_AMOUNT}
@@ -274,9 +272,7 @@ export function ThemeBackdropSettingsRows() {
 
           <SettingsRow
             {...searchableSetting("theme-backdrop-seed")}
-            description={gt(
-              "Grows a different splatter pattern. 0 is the original; scroll the previews to browse.",
-            )}
+            description={gt`Grows a different splatter pattern. 0 is the original; scroll the previews to browse.`}
             control={
               <div className="flex items-center gap-2">
                 <NumberField
@@ -297,15 +293,15 @@ export function ThemeBackdropSettingsRows() {
                   }}
                 >
                   <NumberFieldGroup>
-                    <NumberFieldDecrement aria-label={gt("Previous splatter pattern")} />
-                    <NumberFieldInput aria-label={gt("Splatter pattern seed")} />
-                    <NumberFieldIncrement aria-label={gt("Next splatter pattern")} />
+                    <NumberFieldDecrement aria-label={gt`Previous splatter pattern`} />
+                    <NumberFieldInput aria-label={gt`Splatter pattern seed`} />
+                    <NumberFieldIncrement aria-label={gt`Next splatter pattern`} />
                   </NumberFieldGroup>
                 </NumberField>
                 <Button
                   size="icon-sm"
                   variant="outline"
-                  aria-label={gt("Shuffle splatter pattern")}
+                  aria-label={gt`Shuffle splatter pattern`}
                   onClick={() =>
                     updateSettings({
                       themeBackdropSeed: 1 + Math.floor(Math.random() * MAX_THEME_BACKDROP_SEED),
@@ -332,30 +328,28 @@ export function ThemeBackdropSettingsRows() {
 
           <SettingsRow
             {...searchableSetting("theme-backdrop-glow")}
-            description={gt("Brighter bloom and a soft halo around every splat.")}
+            description={gt`Brighter bloom and a soft halo around every splat.`}
             control={
               <Switch
                 checked={settings.themeBackdropGlow}
                 onCheckedChange={(checked) =>
                   updateSettings({ themeBackdropGlow: Boolean(checked) })
                 }
-                aria-label={gt("Neon glow")}
+                aria-label={gt`Neon glow`}
               />
             }
           />
 
           <SettingsRow
             {...searchableSetting("theme-backdrop-dynamic")}
-            description={gt(
-              "Every merged pull request adds a splat in its project's color. Wipes clean at 6am.",
-            )}
+            description={gt`Every merged pull request adds a splat in its project's color. Wipes clean at 6am.`}
             control={
               <Switch
                 checked={settings.themeBackdropDynamic}
                 onCheckedChange={(checked) =>
                   updateSettings({ themeBackdropDynamic: Boolean(checked) })
                 }
-                aria-label={gt("Dynamic splatter")}
+                aria-label={gt`Dynamic splatter`}
               />
             }
           />
@@ -375,15 +369,13 @@ export function ThreadWrapSettingsRow() {
     <>
       <SettingsRow
         {...searchableSetting("thread-wrap")}
-        description={gt(
-          "On wide screens, scroll threads through linked columns, from the bottom of one into the top of the next.",
-        )}
+        description={gt`On wide screens, scroll threads through linked columns, from the bottom of one into the top of the next.`}
         resetAction={
           settings.threadWrapEnabled !== DEFAULT_UNIFIED_SETTINGS.threadWrapEnabled ||
           settings.threadWrapPortalsEnabled !== DEFAULT_UNIFIED_SETTINGS.threadWrapPortalsEnabled ||
           settings.threadWrapMaxColumns !== DEFAULT_UNIFIED_SETTINGS.threadWrapMaxColumns ? (
             <SettingResetButton
-              ariaLabel={gt("Reset thread wrapping to default")}
+              ariaLabel={gt`Reset thread wrapping to default`}
               onClick={() =>
                 updateSettings({
                   threadWrapEnabled: DEFAULT_UNIFIED_SETTINGS.threadWrapEnabled,
@@ -409,10 +401,10 @@ export function ThreadWrapSettingsRow() {
                   <SelectTrigger
                     size="sm"
                     className="w-full min-w-0"
-                    aria-label={gt("Maximum thread columns")}
+                    aria-label={gt`Maximum thread columns`}
                   >
                     <SelectValue>
-                      {gt("Up to {count} columns", { count: settings.threadWrapMaxColumns })}
+                      {gt`Up to ${{ count: settings.threadWrapMaxColumns }} columns`}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -432,7 +424,7 @@ export function ThreadWrapSettingsRow() {
             <Switch
               checked={settings.threadWrapEnabled}
               onCheckedChange={(checked) => updateSettings({ threadWrapEnabled: Boolean(checked) })}
-              aria-label={gt("Wrap long threads into columns on wide screens")}
+              aria-label={gt`Wrap long threads into columns on wide screens`}
             />
           </div>
         }
@@ -440,15 +432,15 @@ export function ThreadWrapSettingsRow() {
       {settings.threadWrapEnabled ? (
         <div className="pl-6">
           <SettingsRow
-            title={gt("Portals")}
-            description={gt("Show orange and blue markers where the columns connect.")}
+            title={gt`Portals`}
+            description={gt`Show orange and blue markers where the columns connect.`}
             control={
               <Switch
                 checked={settings.threadWrapPortalsEnabled}
                 onCheckedChange={(checked) =>
                   updateSettings({ threadWrapPortalsEnabled: Boolean(checked) })
                 }
-                aria-label={gt("Show portals between thread columns")}
+                aria-label={gt`Show portals between thread columns`}
               />
             }
           />
@@ -467,13 +459,11 @@ export function CiteSelectionSettingsRow() {
   return (
     <SettingsRow
       {...searchableSetting("cite-selection")}
-      description={gt(
-        "Show a Cite bubble when selecting assistant text to quote it in the composer.",
-      )}
+      description={gt`Show a Cite bubble when selecting assistant text to quote it in the composer.`}
       resetAction={
         settings.citeSelectionEnabled !== DEFAULT_UNIFIED_SETTINGS.citeSelectionEnabled ? (
           <SettingResetButton
-            ariaLabel={gt("Reset Cite on text selection to default")}
+            ariaLabel={gt`Reset Cite on text selection to default`}
             onClick={() =>
               updateSettings({
                 citeSelectionEnabled: DEFAULT_UNIFIED_SETTINGS.citeSelectionEnabled,
@@ -486,7 +476,7 @@ export function CiteSelectionSettingsRow() {
         <Switch
           checked={settings.citeSelectionEnabled}
           onCheckedChange={(checked) => updateSettings({ citeSelectionEnabled: Boolean(checked) })}
-          aria-label={gt("Show Cite on text selection")}
+          aria-label={gt`Show Cite on text selection`}
         />
       }
     />
@@ -503,13 +493,11 @@ export function VimKeyboardSettingsRows() {
     <>
       <SettingsRow
         {...searchableSetting("vim-keyboard-mode")}
-        description={gt(
-          "Use Vim-style navigation in conversations and modal editing in the composer. Press ? in conversation Normal mode for help.",
-        )}
+        description={gt`Use Vim-style navigation in conversations and modal editing in the composer. Press ? in conversation Normal mode for help.`}
         resetAction={
           settings.vimModeEnabled !== DEFAULT_UNIFIED_SETTINGS.vimModeEnabled ? (
             <SettingResetButton
-              ariaLabel={gt("Reset Vim keyboard mode to default")}
+              ariaLabel={gt`Reset Vim keyboard mode to default`}
               onClick={() =>
                 updateSettings({
                   vimModeEnabled: DEFAULT_UNIFIED_SETTINGS.vimModeEnabled,
@@ -522,20 +510,18 @@ export function VimKeyboardSettingsRows() {
           <Switch
             checked={settings.vimModeEnabled}
             onCheckedChange={(checked) => updateSettings({ vimModeEnabled: Boolean(checked) })}
-            aria-label={gt("Vim keyboard mode")}
+            aria-label={gt`Vim keyboard mode`}
           />
         }
       />
 
       <SettingsRow
         {...searchableSetting("vim-thread-preview")}
-        description={gt(
-          "In Vim mode, preview threads as you move through the sidebar with j / k. Focus stays in the sidebar; press i to open the selection.",
-        )}
+        description={gt`In Vim mode, preview threads as you move through the sidebar with j / k. Focus stays in the sidebar; press i to open the selection.`}
         resetAction={
           settings.vimThreadPreviewEnabled !== DEFAULT_UNIFIED_SETTINGS.vimThreadPreviewEnabled ? (
             <SettingResetButton
-              ariaLabel={gt("Reset Preview threads while navigating to default")}
+              ariaLabel={gt`Reset Preview threads while navigating to default`}
               onClick={() =>
                 updateSettings({
                   vimThreadPreviewEnabled: DEFAULT_UNIFIED_SETTINGS.vimThreadPreviewEnabled,
@@ -551,7 +537,7 @@ export function VimKeyboardSettingsRows() {
             onCheckedChange={(checked) =>
               updateSettings({ vimThreadPreviewEnabled: Boolean(checked) })
             }
-            aria-label={gt("Preview threads while navigating")}
+            aria-label={gt`Preview threads while navigating`}
           />
         }
       />

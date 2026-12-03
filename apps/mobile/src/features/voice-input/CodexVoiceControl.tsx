@@ -44,7 +44,7 @@ export function useCodexVoiceComposerControl(input: {
   const codexVoiceActive = codexVoice.status !== "idle" && codexVoice.status !== "error";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- shows a native alert when the voice session reports a new error
   useEffect(() => {
-    if (codexVoice.error) Alert.alert(gt("Codex voice"), codexVoice.error);
+    if (codexVoice.error) Alert.alert(gt`Codex voice`, codexVoice.error);
   }, [codexVoice.error, gt]);
   return available && !codexVoiceActive ? (
     <CodexVoiceControl
@@ -71,12 +71,12 @@ export function CodexVoiceControl({
   const active = ["connecting", "reconnecting", "live"].includes(voice.status);
   const label =
     voice.status === "connecting"
-      ? gt("Connecting…")
+      ? gt`Connecting…`
       : voice.status === "reconnecting"
-        ? gt("Reconnecting…")
+        ? gt`Reconnecting…`
         : voice.muted
-          ? gt("Mic muted")
-          : gt("Voice live");
+          ? gt`Mic muted`
+          : gt`Voice live`;
   return (
     <View className="shrink flex-col gap-1">
       {active ? (
@@ -86,13 +86,13 @@ export function CodexVoiceControl({
           </AppText>
           <View className="flex-row items-center gap-1">
             <ComposerActionButton
-              accessibilityLabel={voice.muted ? gt("Unmute Codex voice") : gt("Mute Codex voice")}
+              accessibilityLabel={voice.muted ? gt`Unmute Codex voice` : gt`Mute Codex voice`}
               icon={voice.muted ? "mic.slash" : "mic"}
               disabled={voice.status === "connecting"}
               onPress={voice.toggleMuted}
             />
             <ComposerActionButton
-              accessibilityLabel={gt("Choose call audio output")}
+              accessibilityLabel={gt`Choose call audio output`}
               icon={voice.speaker ? "speaker.wave.2.fill" : "iphone"}
               disabled={voice.status === "connecting"}
               onPress={() => {
@@ -101,13 +101,13 @@ export function CodexVoiceControl({
             />
             {Platform.OS === "android" ? (
               <ComposerActionButton
-                accessibilityLabel={gt("Increase call volume")}
+                accessibilityLabel={gt`Increase call volume`}
                 icon="plus"
                 onPress={voice.volumeUp}
               />
             ) : null}
             <ComposerActionButton
-              accessibilityLabel={gt("End Codex voice")}
+              accessibilityLabel={gt`End Codex voice`}
               icon="phone.down.fill"
               variant="danger"
               onPress={voice.stop}
@@ -121,14 +121,14 @@ export function CodexVoiceControl({
         <View className="flex-row items-center gap-1">
           <ComposerActionButton
             accessibilityLabel={
-              voice.status === "error" ? gt("Reconnect voice call") : gt("Call this thread")
+              voice.status === "error" ? gt`Reconnect voice call` : gt`Call this thread`
             }
             icon="waveform"
             disabled={disabled}
             onPress={voice.start}
           />
           {voice.status === "error" ? (
-            <AppText className="text-xs text-foreground-muted">{gt("Call ended · Retry")}</AppText>
+            <AppText className="text-xs text-foreground-muted">{gt`Call ended · Retry`}</AppText>
           ) : null}
         </View>
       )}

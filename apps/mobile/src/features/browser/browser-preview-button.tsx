@@ -1,6 +1,6 @@
-import { ControllerPressable } from "../controller/ControllerPressable";
+import { Select, T, useGT, Var, plural, part } from "gt-react-native";
 import { View } from "react-native";
-import { Plural, T, useGT, Var } from "gt-react-native";
+import { ControllerPressable } from "../controller/ControllerPressable";
 
 import { AppText } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -15,13 +15,14 @@ export function BrowserPreviewButton(props: {
   return (
     <ControllerPressable
       accessibilityRole="button"
-      accessibilityLabel={gt(
-        "{count, plural, =1 {View browser} other {View {count} browser tabs}}",
+      accessibilityLabel={gt`${plural(
+        { count: props.count },
         {
-          count: props.count,
+          "=1": "View browser",
+          other: part`View ${{ count: props.count }} browser tabs`,
         },
-      )}
-      accessibilityHint={gt("Watch and control browser tabs open in this thread")}
+      )}`}
+      accessibilityHint={gt`Watch and control browser tabs open in this thread`}
       onActivate={props.onPress}
       onPress={props.onPress}
       className={
@@ -34,15 +35,9 @@ export function BrowserPreviewButton(props: {
       {!compact ? (
         <AppText className="font-t3-medium text-xs text-foreground">
           <T>
-            <Plural
-              n={props.count}
-              singular="One tab open"
-              other={
-                <>
-                  <Var>{props.count}</Var> tabs open
-                </>
-              }
-            />
+            <Select value={props.count === 1 ? "singular" : "other"} singular="One tab open">
+              <Var>{props.count}</Var> tabs open
+            </Select>
           </T>
         </AppText>
       ) : props.count > 1 ? (

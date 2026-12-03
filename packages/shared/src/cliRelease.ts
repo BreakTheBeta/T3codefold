@@ -8,10 +8,10 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { FOLD_REPOSITORY } from "./foldRelease.ts";
 import { compareSemverVersions } from "./semver.ts";
 
-const CLI_RELEASE_REPOSITORY = "BreakTheBeta/T3codefold";
-export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
+export const CLI_RELEASES_PAGE_URL = `https://github.com/${FOLD_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
 
@@ -49,15 +49,19 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
   return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
-const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases/download`;
+const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${FOLD_REPOSITORY}/releases/download`;
 // Fold tags its server releases `fold-server-v<version>`, beside its app release tags.
 const CLI_RELEASE_TAG_PREFIX = "fold-server-v";
+
+export function cliReleaseTag(version: string): string {
+  return `${CLI_RELEASE_TAG_PREFIX}${version}`;
+}
 
 export function cliReleaseDownloadBaseUrl(
   version: string,
   baseUrl: string | undefined = CLI_RELEASE_DEFAULT_BASE_URL,
 ): string {
-  return `${(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL).replace(/\/+$/, "")}/${CLI_RELEASE_TAG_PREFIX}${version}`;
+  return `${(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL).replace(/\/+$/, "")}/${cliReleaseTag(version)}`;
 }
 
 /** `segments` added to `baseUrl`'s path, keeping its query, such as a signed mirror URL's token. */
@@ -75,7 +79,7 @@ export function cliReleaseAssetUrl(
 ): string {
   return releaseAssetUrl(
     baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL,
-    `${CLI_RELEASE_TAG_PREFIX}${version}`,
+    cliReleaseTag(version),
     fileName,
   );
 }
@@ -146,21 +150,23 @@ export function acceptsTrackSwitchRelease(
 
 /** Page until the channel matches; nightlies can push preview/stable releases past the first page. */
 export function cliReleaseIndexPageUrl(page: number): string {
-  return `https://api.github.com/repos/${CLI_RELEASE_REPOSITORY}/releases?per_page=100&page=${page}`;
+  return `https://api.github.com/repos/${FOLD_REPOSITORY}/releases?per_page=100&page=${page}`;
 }
 
-/** Draft assets are not downloadable. */
+/** Draft assets are not publicly downloadable; include them only when authenticated. */
 export function newestCliReleaseVersion(
   releases: ReadonlyArray<{
     readonly tag_name: string;
     readonly draft?: boolean | undefined;
   }>,
   channel: CliReleaseChannel,
+  options?: { readonly includeDrafts?: boolean },
 ): string | undefined {
   for (const release of releases) {
-    if (release.draft) continue;
-    const version = /^fold-server-v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(
-      release.tag_name,
+    if (release.draft && options?.includeDrafts !== true) continue;
+    if (!release.tag_name.startsWith(CLI_RELEASE_TAG_PREFIX)) continue;
+    const version = /^(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(
+      release.tag_name.slice(CLI_RELEASE_TAG_PREFIX.length),
     )?.[1];
     if (version === undefined) continue;
     if (cliReleaseChannelOf(version) === channel) return version;

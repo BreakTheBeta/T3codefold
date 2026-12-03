@@ -357,9 +357,7 @@ export function AndroidAnchoredMenu(props: AndroidAnchoredMenuProps) {
                       <View nativeID={headerRegionId} collapsable={false}>
                         <ControllerPressable
                           accessibilityRole="button"
-                          accessibilityLabel={gt("Back to {title}", {
-                            title: props.title ?? gt("Menu"),
-                          })}
+                          accessibilityLabel={gt`Back to ${{ title: props.title ?? gt`Menu` }}`}
                           onActivate={back}
                           onPress={back}
                           style={{

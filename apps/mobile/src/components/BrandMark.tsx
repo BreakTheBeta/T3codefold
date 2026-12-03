@@ -11,9 +11,9 @@ const appVariant = Constants.expoConfig?.extra?.appVariant;
 const stage = resolveMobileStageLabel(appVariant);
 const DEFAULT_STAGE_LABEL =
   stage === "Dev"
-    ? msg("Dev", { $context: "app release stage badge" })
+    ? msg({ context: "app release stage badge" })`Dev`
     : stage === "Nightly"
-      ? msg("Nightly", { $context: "app release stage badge" })
+      ? msg({ context: "app release stage badge" })`Nightly`
       : null;
 
 export function BrandMark(props: { readonly compact?: boolean; readonly stageLabel?: string }) {

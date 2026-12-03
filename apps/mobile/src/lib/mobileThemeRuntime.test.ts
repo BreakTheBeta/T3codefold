@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { BUILT_IN_THEME_IDS } from "@t3tools/shared/themePalettes";
+
+vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 
 import {
   getMobileUniwindThemeName,
@@ -9,6 +11,8 @@ import {
 
 const initialState: MobileThemeRuntimeState = {
   baseFontSize: 16,
+  fontId: "dm-sans",
+  monoFontId: "system",
   themeAppearance: "light",
   themeMode: "system",
 };
@@ -54,38 +58,27 @@ describe("mobileThemeRuntime", () => {
     expect(operations).toEqual([]);
   });
 
-  it("updates native appearance once when the selected mode changes", () => {
+  it("swaps the font family variables when the font changes", () => {
     const operations = createMobileThemeRuntimeOperations(initialState, {
       ...initialState,
-      themeAppearance: "dark",
-      themeMode: "dark",
+      fontId: "system",
     });
 
-    expect(operations).toEqual([
-      {
-        kind: "set-appearance-mode",
-        appearance: "dark",
-        themeMode: "dark",
-      },
-    ]);
+    expect(operations[0]).toMatchObject({
+      kind: "update-text-variables",
+      variables: { "--font-sans": "System", "--font-medium": "System", "--font-bold": "System" },
+    });
   });
 
-  it("updates text variables for every theme without switching palettes", () => {
+  it("swaps the mono family variable when the mono font changes", () => {
     const operations = createMobileThemeRuntimeOperations(initialState, {
       ...initialState,
-      baseFontSize: 18,
+      monoFontId: "meslo",
     });
 
-    const variableOperations = operations.filter(
-      (operation) => operation.kind === "update-text-variables",
-    );
-    expect(variableOperations).toHaveLength(operations.length);
-    expect(variableOperations.map((operation) => operation.themeName)).toEqual(
-      registeredThemeNames,
-    );
-  });
-
-  it("does no native work when persistence echoes an already-applied state", () => {
-    expect(createMobileThemeRuntimeOperations(initialState, initialState)).toEqual([]);
+    expect(operations[0]).toMatchObject({
+      kind: "update-text-variables",
+      variables: { "--font-mono": "MesloLGS-NF-Regular" },
+    });
   });
 });

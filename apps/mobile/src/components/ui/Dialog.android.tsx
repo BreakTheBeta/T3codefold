@@ -114,7 +114,7 @@ export function Host() {
           message: presented.request.message ?? undefined,
           confirmText: "",
         }}
-        alertActions={presented.request.buttons ?? [{ text: gt("OK") }]}
+        alertActions={presented.request.buttons ?? [{ text: gt`OK` }]}
         dismissable={presented.request.options?.cancelable ?? false}
         onAlertAction={(action) => {
           dismiss(presented.id);
@@ -171,10 +171,7 @@ function PromptPresentation(props: {
               selectTextOnFocus
             />
             <View className="flex-row justify-end gap-3">
-              <AppButton
-                label={props.request.cancelText ?? gt("Cancel")}
-                onPress={props.onCancel}
-              />
+              <AppButton label={props.request.cancelText ?? gt`Cancel`} onPress={props.onCancel} />
               <AppButton
                 controllerFooter
                 label={props.request.confirmText}
@@ -195,7 +192,7 @@ function DialogPresentation(props: DialogPresentationProps) {
     if (props.dismissable ?? true) props.onCancel();
   });
   const actions = props.alertActions ?? [
-    { text: props.request.cancelText ?? gt("Cancel"), onPress: props.onCancel },
+    { text: props.request.cancelText ?? gt`Cancel`, onPress: props.onCancel },
     {
       text: props.request.confirmText,
       style: props.request.destructive ? ("destructive" as const) : ("default" as const),
