@@ -118,6 +118,8 @@ const browserTestProject = {
   extends: true,
   // Pre-bundle lazy browser and worker dependencies to avoid mid-run reloads.
   optimizeDeps: {
+    // React picks its bundle while Vite optimizes dependencies, before Vitest sets test.env.
+    rolldownOptions: { transform: { define: { "process.env.NODE_ENV": '"test"' } } },
     include: [
       "vite-plus/test/browser",
       "@base-ui/react/autocomplete",
