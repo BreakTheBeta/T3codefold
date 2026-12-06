@@ -1,5 +1,6 @@
 import { DeviceToolkit } from "./device/tools.ts";
 import { WorktreeToolkit } from "./worktree/tools.ts";
+import { ThreadToolkit } from "./thread/tools.ts";
 import { AttachmentToolkit } from "./attachment/tools.ts";
 import { ProjectToolkit } from "./project/tools.ts";
 import { EnvironmentToolkit } from "./environment/tools.ts";
