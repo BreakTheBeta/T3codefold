@@ -17,7 +17,7 @@ export interface CoreItem {
   readonly source: string;
   readonly parts: readonly CorePart[];
 }
-export function mergeCoreItems(previous: readonly CoreItem[], incoming: readonly CoreItem[]) {
+function mergeCoreItems(previous: readonly CoreItem[], incoming: readonly CoreItem[]) {
   const items = new Map(previous.map((item) => [item.id, item]));
   for (const item of incoming) {
     const old = items.get(item.id);

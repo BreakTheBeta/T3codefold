@@ -4,9 +4,11 @@ import { defineConfig, normalizePath } from "vite-plus";
 import "vite-plus/test/config";
 
 const androidReactTests = [
+  "src/components/ui/AndroidAnchoredMenu.android.test.tsx",
   "src/components/ui/ControllerTextInput.test.tsx",
   "src/features/controller/controllerScope.test.tsx",
   "src/features/layout/workspace/useAndroidWorkspaceNavigation.test.tsx",
+  "src/features/settings/components/SettingsDragHandle.test.tsx",
 ];
 
 const reactTests = [
