@@ -1,6 +1,7 @@
 import { ControllerPressable } from "../controller/ControllerPressable";
 import type { RuntimeRequestId } from "@t3tools/contracts";
 import type { ThreadUserInputQuestion } from "@t3tools/client-runtime/state/thread-requests";
+import { T } from "gt-react-native";
 import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -9,7 +10,7 @@ import {
   isPendingUserInputOptionSelected,
   type PendingUserInputDraftAnswer,
 } from "@t3tools/client-runtime/state/pending-user-input";
-import type { PendingUserInput } from "../../lib/threadActivity";
+import type { PendingUserInput } from "@t3tools/client-runtime/work-log/thread-feed";
 import { QuestionAttachments } from "./QuestionAttachments";
 
 export interface PendingUserInputQuestionsProps {
@@ -57,8 +58,10 @@ export function PendingUserInputQuestions(props: PendingUserInputQuestionsProps)
             roomy ? "text-base leading-6" : "text-sm leading-5",
           )}
         >
-          The provider process for this request is no longer available. Interrupt or restart the run
-          to continue.
+          <T>
+            The provider process for this request is no longer available. Interrupt or restart the
+            run to continue.
+          </T>
         </Text>
       ) : null}
       {props.pendingUserInput.questions.map((question) => {

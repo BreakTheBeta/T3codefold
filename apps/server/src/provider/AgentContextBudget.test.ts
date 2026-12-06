@@ -19,7 +19,9 @@ import { ServerEnvironment } from "../environment/ServerEnvironment.ts";
 import { GitManager } from "../git/GitManager.ts";
 import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import { HostResources } from "../resourceTelemetry/HostResources.ts";
+import { McpSignIn } from "../mcpApps/McpSignIn.ts";
 import { TaskFolders } from "../workspace/TaskFolders.ts";
+import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import { FleetRouter } from "../mcp/FleetRouter.ts";
 import { Factory } from "../factory/Factory.ts";
@@ -110,7 +112,9 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(GitVcsDriver)({}),
   Layer.mock(GitWorkflowService)({}),
   Layer.mock(HostResources)({}),
+  Layer.mock(McpSignIn)({}),
   Layer.mock(TaskFolders)({}),
+  Layer.mock(WorkspaceFolders)({}),
   Layer.mock(IssueService)({}),
   Layer.mock(ManagedProjectFolders)({ namedProjectsRoot: "" }),
   Layer.mock(McpProviderSessions)({}),

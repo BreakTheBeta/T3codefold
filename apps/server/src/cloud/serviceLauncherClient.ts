@@ -17,6 +17,7 @@ import {
   isVersionExecutable,
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
+  readPinnedRuntimeLaunchers,
   readPosixLauncherTarget,
   writePosixLauncher,
 } from "./pinnedRuntime.ts";
@@ -169,9 +170,7 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
         ? path.join(environment["USERPROFILE"], ".local", "bin")
         : undefined);
     // The service does not see the installer's bin dir or PATH; the installer records its shim.
-    const recorded = yield* fs
-      .readFileString(path.join(path.dirname(versionsDir), "launchers"))
-      .pipe(Effect.orElseSucceed(() => ""));
+    const recorded = yield* readPinnedRuntimeLaunchers(input.baseDir);
     const candidates = new Set(
       [
         ...(installBinDir === undefined ? [] : [path.join(installBinDir, "t3.cmd")]),
@@ -179,7 +178,7 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
           .split(";")
           .filter((directory) => directory.trim().length > 0)
           .map((directory) => path.join(directory, "t3.cmd")),
-        ...recorded.split(/\r?\n/).filter((shim) => path.basename(shim).toLowerCase() === "t3.cmd"),
+        ...recorded.filter((shim) => path.basename(shim).toLowerCase() === "t3.cmd"),
       ]
         .filter((shim) => path.isAbsolute(shim))
         .map((shim) => path.resolve(shim)),

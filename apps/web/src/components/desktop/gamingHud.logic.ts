@@ -1,21 +1,17 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { resolveSidebarThreadStatus } from "../Sidebar.logic";
+import {
+  resolveThreadListStatus,
+  type ThreadListStatusInput,
+} from "@t3tools/client-runtime/state/thread-status";
 
-type HudThread = Pick<
-  EnvironmentThreadShell,
-  | "archivedAt"
-  | "deletedAt"
-  | "hasPendingApprovals"
-  | "hasPendingUserInput"
-  | "runtime"
-  | "lastVisitedAt"
-> & {
-  latestRun: Pick<
-    NonNullable<EnvironmentThreadShell["latestRun"]>,
-    "status" | "completedAt"
-  > | null;
-  lineage: Pick<EnvironmentThreadShell["lineage"], "relationshipToParent">;
-};
+type HudThread = ThreadListStatusInput &
+  Pick<EnvironmentThreadShell, "archivedAt" | "deletedAt" | "lastVisitedAt"> & {
+    latestRun: Pick<
+      NonNullable<EnvironmentThreadShell["latestRun"]>,
+      "status" | "completedAt"
+    > | null;
+    lineage: Pick<EnvironmentThreadShell["lineage"], "relationshipToParent">;
+  };
 
 export function summarizeGamingHudThreads(threads: readonly HudThread[]) {
   let running = 0;
@@ -23,7 +19,7 @@ export function summarizeGamingHudThreads(threads: readonly HudThread[]) {
   let attentionCount = 0;
   for (const thread of threads) {
     if (thread.archivedAt || thread.deletedAt) continue;
-    const status = resolveSidebarThreadStatus(thread);
+    const status = resolveThreadListStatus(thread);
     if (status === "working") running++;
     if (status === "waiting") waiting++;
     const hasUnseenCompletion =
@@ -35,6 +31,7 @@ export function summarizeGamingHudThreads(threads: readonly HudThread[]) {
     if (
       status === "approval" ||
       status === "input" ||
+      status === "request" ||
       status === "failed" ||
       status === "limited" ||
       (status === "ready" && thread.latestRun?.status === "failed") ||

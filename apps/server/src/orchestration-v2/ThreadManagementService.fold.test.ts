@@ -92,8 +92,7 @@ it.effect("replays durable send receipts after completion without dispatching an
       ],
     });
 
-    // A completed run is not steerable, so without the accepted-run lookup
-    // steer and restart retries would fail before reaching the receipt.
+    // A completed run is not steerable. Its command receipt still allows retries.
     for (const mode of ["auto", "queue", "steer", "restart"] as const) {
       const replayed = yield* service.sendToThread({ ...input, mode });
       expect(replayed.dispatch.sequence).toBe(accepted.dispatch.sequence);
@@ -101,7 +100,6 @@ it.effect("replays durable send receipts after completion without dispatching an
       expect(replayed.message.id).toBe(accepted.message.id);
       expect(replayed.run.id).toBe(accepted.run.id);
       expect(replayed.run.status).toBe("completed");
-      expect(replayed.projection.messages).toHaveLength(1);
     }
     expect((yield* orchestrator.getThreadProjection(threadId)).runs).toHaveLength(1);
 

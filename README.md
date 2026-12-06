@@ -4,6 +4,8 @@
 
 T3 Code Fold is a fork of [T3 Code](https://github.com/pingdotgg/t3code) built for Android foldables. Unfold your phone and you get chat, files, terminal and git side by side. Pair a Bluetooth keyboard and you get laptop shortcuts and optional Vim navigation. Codex can talk back to you, and the whole app gets splatter-paint styling. Everything still works on web, desktop and regular phones, and Fold clients connect to the same servers as upstream T3 Code.
 
+Use Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, or another [ACP](docs/user/providers-acp.md) agent that's set up on your computer.
+
 [Download the Android preview](https://github.com/BreakTheBeta/T3codefold/releases) · [Install a server](#installation) · [Update guide](docs/user/updating.md)
 
 ![T3 Code Fold on an unfolded phone: thread sidebar beside a conversation](docs/images/fold-hero.webp)
@@ -73,7 +75,7 @@ Paint splatter across the chat canvas in every theme's colours, on the unfolded 
 
 ## More than upstream
 
-Compared with upstream `main` at [9b85186ca9](https://github.com/pingdotgg/t3code/commit/9b85186ca9c799cee2b1358f1b6502183d2bc159), synced **3 December 2026**, Fold adds the features below. They describe the code on Fold's `main`; an older published installer may not include every change.
+Compared with upstream `main` at [31eda1ce8a](https://github.com/pingdotgg/t3code/commit/31eda1ce8a25b5457791472826125c329c15fc8d), synced **6 December 2026**, Fold adds the features below. They describe the code on Fold's `main`; an older published installer may not include every change.
 
 | Feature                              | What you get                                                                                                                                                                                                                                           | Available in                             |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
@@ -96,7 +98,7 @@ Compared with upstream `main` at [9b85186ca9](https://github.com/pingdotgg/t3cod
 
 - **Separate Android preview.** Install Fold alongside the upstream Play Store app. Compatible JavaScript updates come from Fold's GitHub OTA feed and must match the native runtime.
 - **Fork-owned server updates.** Server updates, remote SSH installs and copied commands use Fold release packages. Older updaters get a manual Fold command instead of installing upstream T3.
-- **Dedicated desktop feeds.** Windows, macOS and Linux builds use Fold's own feeds, separate from APK releases. The release workflow publishes the matching server first and includes Windows WSL terminal support.
+- **Dedicated desktop feeds.** Linux desktop installers and the Android APK ship together on GitHub. Desktop automatic updates use Fold's feeds. Optional Windows builds include WSL terminal support.
 
 <details>
 <summary><strong>Connection and release limits</strong></summary>

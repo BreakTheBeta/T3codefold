@@ -14,6 +14,8 @@ export interface SearchFieldProps {
   readonly placeholder: string;
   readonly value: string;
   readonly onChangeText: (value: string) => void;
+  readonly onSubmit?: () => void;
+  readonly onClear?: () => void;
 }
 
 export function SearchField({
@@ -24,6 +26,8 @@ export function SearchField({
   placeholder,
   value,
   onChangeText,
+  onSubmit,
+  onClear,
 }: SearchFieldProps) {
   const { scale, mediumIconSize } = useAndroidControlSizing();
   // The owner's query can reach this field several commits after a keystroke. Show the native
@@ -72,6 +76,7 @@ export function SearchField({
         style={{ minHeight: Math.max(48, 42 * scale), paddingVertical: 7 * scale }}
         value={field.text}
         onChangeText={changeText}
+        onSubmitEditing={onSubmit}
       />
       {field.text.length > 0 ? (
         <ControllerPressable
@@ -83,6 +88,7 @@ export function SearchField({
             inputRef.current?.focus();
           }}
           onPress={() => {
+            onClear?.();
             changeText("");
             inputRef.current?.focus();
           }}
