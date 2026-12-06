@@ -23,7 +23,16 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 
 import { EnvironmentAuthorizationError } from "./auth.ts";
-import { HerdrConnectError, HerdrConnectSnapshot } from "./herdrConnect.ts";
+import {
+  HerdrConnectError,
+  HerdrConnectSnapshot,
+  HerdrConversation,
+  HerdrConversationTarget,
+  HerdrPromptInput,
+  HerdrPaneOpen,
+  HerdrPaneInput,
+  HerdrPaneEvent,
+} from "./herdrConnect.ts";
 import {
   FleetConnectInput,
   FleetEnvironmentList,
@@ -47,6 +56,10 @@ import {
 
 export const FOLD_WS_METHODS = {
   herdrConnectSnapshot: "herdrConnect.snapshot",
+  herdrConnectConversation: "herdrConnect.conversation",
+  herdrConnectSend: "herdrConnect.send",
+  herdrPaneOpen: "herdrConnect.paneOpen",
+  herdrPaneInput: "herdrConnect.paneInput",
   factorySetEnabled: "factory.setEnabled",
   factorySubscribeBoard: "factory.subscribeBoard",
   factoryEnsureCommander: "factory.ensureCommander",
@@ -215,6 +228,27 @@ const herdrConnectSnapshotRpc = Rpc.make(FOLD_WS_METHODS.herdrConnectSnapshot, {
 
 export const FoldRpcGroup = RpcGroup.make(
   herdrConnectSnapshotRpc,
+  Rpc.make(FOLD_WS_METHODS.herdrConnectConversation, {
+    payload: HerdrConversationTarget,
+    success: HerdrConversation,
+    error: Schema.Union([HerdrConnectError, EnvironmentAuthorizationError]),
+  }),
+  Rpc.make(FOLD_WS_METHODS.herdrPaneOpen, {
+    payload: HerdrPaneOpen,
+    success: HerdrPaneEvent,
+    error: Schema.Union([HerdrConnectError, EnvironmentAuthorizationError]),
+    stream: true,
+  }),
+  Rpc.make(FOLD_WS_METHODS.herdrPaneInput, {
+    payload: HerdrPaneInput,
+    success: Schema.Void,
+    error: Schema.Union([HerdrConnectError, EnvironmentAuthorizationError]),
+  }),
+  Rpc.make(FOLD_WS_METHODS.herdrConnectSend, {
+    payload: HerdrPromptInput,
+    success: Schema.Void,
+    error: Schema.Union([HerdrConnectError, EnvironmentAuthorizationError]),
+  }),
   Rpc.make(FOLD_WS_METHODS.voiceCompanionStart, {
     payload: VoiceCompanionStartInput,
     success: ProviderRealtimeVoiceStartResult,

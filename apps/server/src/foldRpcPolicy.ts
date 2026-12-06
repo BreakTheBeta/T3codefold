@@ -2,6 +2,8 @@ import {
   type AuthEnvironmentScope,
   AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
+  AuthTerminalOperateScope,
+  AuthTerminalReadScope,
   AuthOrchestrationReadScope,
   type FoldRpcGroup,
   WS_METHODS,
@@ -13,6 +15,10 @@ type FoldRpcMethod = RpcGroup.Rpcs<typeof FoldRpcGroup>["_tag"];
 /** Scopes for Fold's RPCs, spread into RpcAuthorization's `RPC_REQUIRED_SCOPES`. */
 export const FOLD_RPC_REQUIRED_SCOPES = {
   [WS_METHODS.herdrConnectSnapshot]: AuthOrchestrationReadScope,
+  [WS_METHODS.herdrConnectConversation]: AuthOrchestrationReadScope,
+  [WS_METHODS.herdrConnectSend]: AuthOrchestrationOperateScope,
+  [WS_METHODS.herdrPaneOpen]: AuthTerminalReadScope,
+  [WS_METHODS.herdrPaneInput]: AuthTerminalOperateScope,
   [WS_METHODS.voiceCompanionStart]: AuthOrchestrationOperateScope,
   [WS_METHODS.voiceCompanionStop]: AuthOrchestrationOperateScope,
   [WS_METHODS.voiceCompanionSelect]: AuthOrchestrationOperateScope,
@@ -48,6 +54,10 @@ export const FOLD_RPC_REQUIRED_SCOPES = {
 /** `rpc.aggregate` labels for Fold's RPCs, spread into RpcInstrumentation's `RPC_AGGREGATES`. */
 export const FOLD_RPC_AGGREGATES = {
   [WS_METHODS.herdrConnectSnapshot]: "herdr",
+  [WS_METHODS.herdrConnectConversation]: "herdr",
+  [WS_METHODS.herdrConnectSend]: "herdr",
+  [WS_METHODS.herdrPaneOpen]: "herdr",
+  [WS_METHODS.herdrPaneInput]: "herdr",
   [WS_METHODS.voiceCompanionStart]: "voice",
   [WS_METHODS.voiceCompanionStop]: "voice",
   [WS_METHODS.voiceCompanionSelect]: "voice",

@@ -36,6 +36,9 @@ struct Session {
   GhosttyRenderStateRowCells row_cells = nullptr;
   GhosttyKeyEncoder key_encoder = nullptr;
   GhosttyKeyEvent key_event = nullptr;
+  GhosttyMouseEncoder mouse_encoder = nullptr;
+  GhosttyMouseEvent mouse_event = nullptr;
+  GhosttyMouseEncoderSize mouse_size = {};
   std::vector<uint8_t> responses;
   std::mutex mutex;
 };
@@ -163,6 +166,8 @@ void ApplyTheme(Session* session, jint foreground, jint background, jint cursor,
 
 void FreeSession(Session* session) {
   if (session == nullptr) return;
+  ghostty_mouse_event_free(session->mouse_event);
+  ghostty_mouse_encoder_free(session->mouse_encoder);
   ghostty_key_event_free(session->key_event);
   ghostty_key_encoder_free(session->key_encoder);
   ghostty_render_state_row_cells_free(session->row_cells);
@@ -290,7 +295,9 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeCreate(
       ghostty_render_state_row_iterator_new(nullptr, &session->row_iterator) != GHOSTTY_SUCCESS ||
       ghostty_render_state_row_cells_new(nullptr, &session->row_cells) != GHOSTTY_SUCCESS ||
       ghostty_key_encoder_new(nullptr, &session->key_encoder) != GHOSTTY_SUCCESS ||
-      ghostty_key_event_new(nullptr, &session->key_event) != GHOSTTY_SUCCESS) {
+      ghostty_key_event_new(nullptr, &session->key_event) != GHOSTTY_SUCCESS ||
+      ghostty_mouse_encoder_new(nullptr, &session->mouse_encoder) != GHOSTTY_SUCCESS ||
+      ghostty_mouse_event_new(nullptr, &session->mouse_event) != GHOSTTY_SUCCESS) {
     FreeSession(session);
     return 0;
   }
@@ -302,6 +309,11 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeCreate(
   ghostty_terminal_resize(session->terminal, terminal_cols, terminal_rows,
                           static_cast<uint32_t>(std::max(cell_width, 1)),
                           static_cast<uint32_t>(std::max(cell_height, 1)));
+  session->mouse_size = GHOSTTY_INIT_SIZED(GhosttyMouseEncoderSize);
+  session->mouse_size.cell_width = static_cast<uint32_t>(std::max(cell_width, 1));
+  session->mouse_size.cell_height = static_cast<uint32_t>(std::max(cell_height, 1));
+  session->mouse_size.screen_width = terminal_cols * session->mouse_size.cell_width;
+  session->mouse_size.screen_height = terminal_rows * session->mouse_size.cell_height;
   return static_cast<jlong>(reinterpret_cast<intptr_t>(session));
 }
 
@@ -343,7 +355,7 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeEncodeKey(JNIEnv* env, jclass, 
   // Ghostty derives control sequences from the key itself, never from C0/DEL text.
   if (text >= 0x20 && text != 0x7F) AppendUtf8(&utf8, static_cast<uint32_t>(text));
 
-  ghostty_key_encoder_setopt_from_terminal(session->key_encoder, session->terminal);
+  ghostty_key_encoder_set_from_terminal(session->key_encoder, session->terminal);
   auto* event = session->key_event;
   ghostty_key_event_set_action(event,
                                repeat ? GHOSTTY_KEY_ACTION_REPEAT : GHOSTTY_KEY_ACTION_PRESS);
@@ -357,11 +369,9 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeEncodeKey(JNIEnv* env, jclass, 
   ghostty_key_event_set_composing(event, false);
   ghostty_key_event_set_unshifted_codepoint(event,
                                             unshifted > 0 ? static_cast<uint32_t>(unshifted) : 0);
-  ghostty_key_event_set_utf8(event,
-                             utf8.empty() ? nullptr : reinterpret_cast<const char*>(utf8.data()),
-                             utf8.size());
+  ghostty_key_event_set_utf8(event, GhosttyString{utf8.data(), utf8.size()});
 
-  std::vector<char> output(64);
+  std::vector<uint8_t> output(64);
   size_t written = 0;
   auto result = ghostty_key_encoder_encode(session->key_encoder, event, output.data(),
                                            output.size(), &written);
@@ -370,9 +380,49 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeEncodeKey(JNIEnv* env, jclass, 
     result = ghostty_key_encoder_encode(session->key_encoder, event, output.data(),
                                         output.size(), &written);
   }
-  ghostty_key_event_set_utf8(event, nullptr, 0);
+  ghostty_key_event_set_utf8(event, GhosttyString{});
   if (result != GHOSTTY_SUCCESS) return env->NewByteArray(0);
-  return ToJavaBytes(env, std::vector<uint8_t>(output.begin(), output.begin() + written));
+  output.resize(written);
+  return ToJavaBytes(env, output);
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_expo_modules_t3terminal_GhosttyBridge_nativeEncodePointer(
+    JNIEnv* env, jclass, jlong handle, jfloat x, jfloat y, jint wheel) {
+  auto* session = FromHandle(handle);
+  if (session == nullptr) return env->NewByteArray(0);
+  std::lock_guard<std::mutex> lock(session->mutex);
+  bool tracking = false;
+  ghostty_terminal_get(session->terminal, GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, &tracking);
+  if (!tracking || x < 0 || y < 0 || x >= session->mouse_size.screen_width ||
+      y >= session->mouse_size.screen_height) return env->NewByteArray(0);
+
+  auto* encoder = session->mouse_encoder;
+  auto* event = session->mouse_event;
+  ghostty_mouse_encoder_set_from_terminal(encoder, session->terminal);
+  ghostty_mouse_encoder_set(encoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &session->mouse_size);
+  ghostty_mouse_event_set_position(event, GhosttyMousePosition{x, y});
+  ghostty_mouse_event_set_button(event, wheel == 0 ? GHOSTTY_MOUSE_BUTTON_LEFT
+                                      : wheel > 0 ? GHOSTTY_MOUSE_BUTTON_FIVE
+                                                  : GHOSTTY_MOUSE_BUTTON_FOUR);
+
+  std::vector<uint8_t> output;
+  const auto encode = [&](GhosttyMouseAction action) {
+    uint8_t bytes[64];
+    size_t written = 0;
+    ghostty_mouse_event_set_action(event, action);
+    if (ghostty_mouse_encoder_encode(encoder, event, bytes, sizeof(bytes), &written) == GHOSTTY_SUCCESS) {
+      output.insert(output.end(), bytes, bytes + written);
+    }
+  };
+  if (wheel == 0) {
+    encode(GHOSTTY_MOUSE_ACTION_PRESS);
+    encode(GHOSTTY_MOUSE_ACTION_RELEASE);
+  } else {
+    const int steps = std::min(16, std::abs(wheel));
+    for (int step = 0; step < steps; ++step) encode(GHOSTTY_MOUSE_ACTION_PRESS);
+  }
+  return ToJavaBytes(env, output);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -381,10 +431,10 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeApplicationCursorKeys(JNIEnv*, 
   auto* session = FromHandle(handle);
   if (session == nullptr) return JNI_FALSE;
   std::lock_guard<std::mutex> lock(session->mutex);
-  bool enabled = false;
-  return ghostty_terminal_mode_get(session->terminal, GHOSTTY_MODE_DECCKM, &enabled) ==
+  GhosttyTerminalModeConfig cursorKeys{GHOSTTY_MODE_CURSOR_KEYS, false};
+  return ghostty_terminal_get(session->terminal, GHOSTTY_TERMINAL_DATA_MODE, &cursorKeys) ==
                  GHOSTTY_SUCCESS &&
-                 enabled
+                 cursorKeys.value
              ? JNI_TRUE
              : JNI_FALSE;
 }
@@ -400,6 +450,10 @@ Java_expo_modules_t3terminal_GhosttyBridge_nativeResize(
                           static_cast<uint16_t>(std::clamp(rows, 1, 65535)),
                           static_cast<uint32_t>(std::max(cell_width, 1)),
                           static_cast<uint32_t>(std::max(cell_height, 1)));
+  session->mouse_size.cell_width = static_cast<uint32_t>(std::max(cell_width, 1));
+  session->mouse_size.cell_height = static_cast<uint32_t>(std::max(cell_height, 1));
+  session->mouse_size.screen_width = std::clamp(cols, 1, 65535) * session->mouse_size.cell_width;
+  session->mouse_size.screen_height = std::clamp(rows, 1, 65535) * session->mouse_size.cell_height;
   return ToJavaBytes(env, DrainResponses(session));
 }
 

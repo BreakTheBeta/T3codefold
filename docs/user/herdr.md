@@ -1,6 +1,6 @@
 # Herdr Connect
 
-Herdr Connect shows an existing Herdr Core factory in T3 Code. On desktop, commanders and workers open as threads, and TUI tools open as terminal panes. On mobile, you can see the factory's agents, terminals, and their current status through a paired Fold server. Closing T3 Code leaves Herdr and its agents running.
+Herdr Connect shows an existing Herdr Core factory in T3 Code. On desktop, commanders and workers open as threads, and TUI tools open as terminal panes. Pair your phone to a Fold server to follow the same factory and message supported agents from a conversation. Closing T3 Code leaves Herdr and its agents running.
 
 ## Connect a factory
 
@@ -23,9 +23,11 @@ The **T3 Factory** tab opens T3 Code's own [Factory](factory.md).
 
 ## Connect from mobile
 
-On the machine running Herdr Core, set `T3CODE_HERDR_SOCKET` in the Fold server's environment to the absolute path of the Core socket. The server account needs permission to open that socket. Once the updated server is running with that setting, pair the mobile app to it and open **Herdr Connect → Herdr Core**. Select that environment if several are paired.
+Run the Fold server on the Herdr Core machine and set `T3CODE_HERDR_SOCKET` in the server's environment to the same Core socket path used by desktop. The server account needs access to that socket and the provider's session logs. Pair the phone to this Fold server and open **Herdr Connect → Herdr Core**. Select the paired environment if you use more than one.
 
-Use **Refresh** to see current terminal states. Mobile connections are read-only and use the paired environment's thread-read permission. Desktop connections support conversations, terminal panes, SSH, and agent controls.
+Tap an agent to read its recent conversation. Use **Refresh** to see new messages or refresh the terminal list. Mobile reads require the paired environment's thread-read permission. To enable sending, also set `T3CODE_HERDR_ALLOW_CONTROL=true` on the server and pair with thread-operate permission. Sending requires a live Codex or Claude agent that reports its state and has a `herd.session` label.
+
+Tap a terminal to open its pane, or use **Terminal** in an agent's conversation. Pane viewing requires terminal-read permission. To type, paste, answer an agent's prompt, or interact with a TUI, enable server control and pair with terminal-operate permission. Use the keyboard button to enter text. Taps are sent as clicks when the TUI enables mouse reporting.
 
 ## Read your agents
 

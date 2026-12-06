@@ -13015,5 +13015,16 @@
   "729aee320c60dae6": "Alle ausblenden",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool-Aufrufe im Chat",
-  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt."
+  "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
+  "cd95fa8d448cef0a": "Die Nachricht konnte nicht gesendet werden.",
+  "cc3b78936ef6cc04": "Mit diesem Terminal ist keine Unterhaltung verknüpft.",
+  "283df0a47fa13e2b": "Noch keine Nachrichten.",
+  "37955774bf9b9e50": "Unterhaltung wird geladen…",
+  "d2f5957957fd1818": "Herdr hat die Nachricht möglicherweise erhalten. Aktualisiere die Unterhaltung und prüfe sie, bevor du erneut sendest.",
+  "81164e2462ed4947": "Geprüft. Senden erlauben",
+  "239e02315a53e240": "Nachricht",
+  "2fc1d5c6821755a7": "Dieser Agent kann keine Nachrichten empfangen.",
+  "bd4b4aa569519a21": "Es werden nur die neuesten Nachrichten angezeigt.",
+  "6bfbeeb36dd922d1": "Das Terminal wurde geschlossen.",
+  "1fe4e26e57638243": "Die Terminaleingabe ist fehlgeschlagen. Verbinde das Terminal erneut und versuche es noch einmal."
 }

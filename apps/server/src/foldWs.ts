@@ -34,6 +34,7 @@ const ServerFoldWsRpcGroup = FoldRpcGroup.middleware(RpcInstrumentation);
  */
 export const makeFoldWsHandlers = Effect.fn("ws.makeFoldWsHandlers")(function* (input: {
   readonly sessionId: AuthSessionId;
+  readonly canOperateTerminal?: boolean;
 }) {
   const factory = yield* Factory.Factory;
   const herdr = yield* HerdrConnect.HerdrConnect;
@@ -63,6 +64,11 @@ export const makeFoldWsHandlers = Effect.fn("ws.makeFoldWsHandlers")(function* (
 
   return FoldRpcGroup.of({
     [WS_METHODS.herdrConnectSnapshot]: () => herdr.snapshot,
+    [WS_METHODS.herdrConnectConversation]: herdr.conversation,
+    [WS_METHODS.herdrConnectSend]: herdr.send,
+    [WS_METHODS.herdrPaneOpen]: (request) =>
+      herdr.openPane(input.sessionId, input.canOperateTerminal === true, request),
+    [WS_METHODS.herdrPaneInput]: (request) => herdr.paneInput(input.sessionId, request),
     [WS_METHODS.voiceCompanionStart]: (request) => voiceCompanion.start(input.sessionId, request),
     [WS_METHODS.voiceCompanionStop]: (request) => voiceCompanion.stop(input.sessionId, request),
     [WS_METHODS.voiceCompanionSelect]: (request) => voiceCompanion.select(input.sessionId, request),
@@ -186,8 +192,8 @@ export const makeFoldWsRpcLayer = Effect.gen(function* () {
   const fleetRouter = yield* FleetRouter;
   const fleetExecutor = yield* FleetExecutor;
   const herdr = Context.get(yield* Layer.build(HerdrConnect.layer), HerdrConnect.HerdrConnect);
-  return (sessionId: AuthSessionId) =>
-    ServerFoldWsRpcGroup.toLayer(makeFoldWsHandlers({ sessionId })).pipe(
+  return (sessionId: AuthSessionId, canOperateTerminal: boolean) =>
+    ServerFoldWsRpcGroup.toLayer(makeFoldWsHandlers({ sessionId, canOperateTerminal })).pipe(
       Layer.provide(Layer.succeed(VoiceCompanion.VoiceCompanion, voiceCompanion)),
       Layer.provide(Layer.succeed(Factory.Factory, factory)),
       Layer.provide(Layer.succeed(HerdrConnect.HerdrConnect, herdr)),

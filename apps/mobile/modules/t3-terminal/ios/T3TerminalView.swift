@@ -328,6 +328,8 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
     }
   }
 
+  var touchInput = false
+
   var readOnly = false {
     didSet {
       if readOnly {
@@ -418,7 +420,7 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
       self?.emitPaste()
     }
 
-    focusTapGesture.addTarget(self, action: #selector(handleViewportTap))
+    focusTapGesture.addTarget(self, action: #selector(handleViewportTap(_:)))
     terminalViewport.addGestureRecognizer(focusTapGesture)
     scrollPanGesture.addTarget(self, action: #selector(handleViewportPan(_:)))
     scrollPanGesture.maximumNumberOfTouches = 1
@@ -485,8 +487,17 @@ public final class T3TerminalView: ExpoView, UITextFieldDelegate, UIEditMenuInte
   }
 
   @objc
-  private func handleViewportTap() {
-    requestKeyboardFocus()
+  private func handleViewportTap(_ gesture: UITapGestureRecognizer) {
+    if touchInput, !readOnly, let surface, ghostty_surface_mouse_captured(surface) {
+      let point = gesture.location(in: terminalViewport)
+      ghostty_surface_mouse_pos(
+        surface, Double(point.x * contentScaleFactor), Double(point.y * contentScaleFactor),
+        GHOSTTY_MODS_NONE)
+      _ = ghostty_surface_mouse_button(surface, GHOSTTY_MOUSE_PRESS, GHOSTTY_MOUSE_LEFT, GHOSTTY_MODS_NONE)
+      _ = ghostty_surface_mouse_button(surface, GHOSTTY_MOUSE_RELEASE, GHOSTTY_MOUSE_LEFT, GHOSTTY_MODS_NONE)
+    } else {
+      requestKeyboardFocus()
+    }
   }
 
   private func readViewportText() -> String? {

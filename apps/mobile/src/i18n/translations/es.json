@@ -12978,5 +12978,16 @@
   "729aee320c60dae6": "Ocultar todo",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Llamadas a herramientas en el chat",
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
+  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
+  "cd95fa8d448cef0a": "No se pudo enviar el mensaje.",
+  "cc3b78936ef6cc04": "Esta terminal no tiene una conversación vinculada.",
+  "283df0a47fa13e2b": "Aún no hay mensajes.",
+  "37955774bf9b9e50": "Cargando conversación…",
+  "d2f5957957fd1818": "Es posible que Herdr haya recibido el mensaje. Actualiza la conversación y compruébalo antes de volver a enviarlo.",
+  "81164e2462ed4947": "Ya lo comprobé. Permitir envíos",
+  "239e02315a53e240": "Mensaje",
+  "2fc1d5c6821755a7": "No se pueden enviar mensajes a este agente.",
+  "bd4b4aa569519a21": "Solo se muestran los mensajes recientes.",
+  "6bfbeeb36dd922d1": "La terminal se ha cerrado.",
+  "1fe4e26e57638243": "Falló la entrada en la terminal. Vuelve a conectar e inténtalo de nuevo."
 }

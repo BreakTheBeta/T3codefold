@@ -32,6 +32,10 @@ See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL h
 | `t3 project`  | Manage projects on the host (e.g. `t3 project add <path> --track <folder>`).                                                                                                                                  |
 | `t3 workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                        |
 
+### Fold Fleet CLI
+
+Use `t3 fleet environments` to find connected environments. Use `t3 fleet projects --environment <id>` to find projects there. The `start`, `list`, `read`, `send`, and `wait` commands work with those environment and project IDs. Delivery to another environment requires a T3 client connected to both servers. Reuse the original `--client-request-id` if you retry a start or send after losing the response. Run `t3 fleet <command> --help` for options.
+
 ## Environments, auth, themes, and policy
 
 | Command          | Description                                                                                                                                            |

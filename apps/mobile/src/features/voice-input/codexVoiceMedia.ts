@@ -12,7 +12,9 @@ export const createNativeVoiceMedia =
       audio: preferences.microphoneId ? { deviceId: preferences.microphoneId } : true,
       video: false,
     });
-    let peer: RTCPeerConnection;
+    let events: ReturnType<RTCPeerConnection["createDataChannel"]> | undefined;
+    let connection: RTCPeerConnection | undefined;
+    const tracks = microphone.getAudioTracks();
     try {
       if (AppState.currentState !== "active")
         throw new Error("Start voice with T3 in the foreground.");
@@ -20,14 +22,18 @@ export const createNativeVoiceMedia =
       if (Platform.OS !== "android") {
         onRoute(initialSpeaker, initialSpeaker ? "Speaker" : "Phone / headset");
       }
-      peer = new RTCPeerConnection();
+      connection = new RTCPeerConnection();
+      events = connection.createDataChannel("oai-events");
+      for (const track of tracks) connection.addTrack(track, microphone);
     } catch (error) {
+      events?.close();
+      connection?.close();
       microphone.getTracks().forEach((track) => track.stop());
       microphone.release();
       await voiceAudio.stop().catch(() => {});
       throw error;
     }
-    const events = peer.createDataChannel("oai-events");
+    const peer = connection;
     let closed = false;
     let outputMuted = preferences.outputMuted;
     peer.ontrack = (event: { track: MediaStreamTrack }) => {
@@ -38,8 +44,7 @@ export const createNativeVoiceMedia =
       () => handlers.failed("The voice connection timed out. Check your network and try again."),
       45_000,
     );
-    microphone.getAudioTracks().forEach((track) => {
-      peer.addTrack(track, microphone);
+    tracks.forEach((track) => {
       track.onended = () => {
         if (!closed) handlers.failed("Microphone access was lost.");
       };
@@ -147,7 +152,7 @@ export const createNativeVoiceMedia =
         if (closed) return;
         closed = true;
         clearTimeout(timeout);
-        events.close();
+        events?.close();
         microphone.getTracks().forEach((track) => track.stop());
         peer.close();
         microphone.release();

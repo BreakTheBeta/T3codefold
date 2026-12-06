@@ -245,9 +245,26 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
       mutedForegroundColorValue = parseColor(value, mutedForegroundColorValue)
     }
 
+  var touchInput = false
+    set(value) {
+      field = value
+      terminalCanvas.deferKeyboardOnTouch = value
+    }
+
   init {
     terminalCanvas.fontSizeSp = fontSize
     terminalCanvas.onRequestKeyboard = { requestKeyboardFocus() }
+    terminalCanvas.onPointerInput = { x, y, wheel ->
+      if (!touchInput || readOnly || terminalHandle == 0L) false
+      else {
+        val bytes = GhosttyBridge.nativeEncodePointer(terminalHandle, x, y, wheel)
+        if (bytes.isEmpty()) false
+        else {
+          onInput(mapOf("data" to String(bytes, Charsets.ISO_8859_1), "encoding" to "binary"))
+          true
+        }
+      }
+    }
     terminalCanvas.onScrollRows = { delta ->
       if (terminalHandle != 0L) {
         GhosttyBridge.nativeScroll(terminalHandle, delta)
@@ -330,6 +347,7 @@ class T3TerminalView(context: Context, appContext: AppContext) : ExpoView(contex
     inputView.setOnEditorActionListener(null)
     terminalCanvas.onScrollRows = null
     terminalCanvas.onRequestKeyboard = null
+    terminalCanvas.onPointerInput = null
     terminalCanvas.onCellMetricsChanged = null
     terminalCanvas.selectionDelegate = null
     destroyTerminal()

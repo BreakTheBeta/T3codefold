@@ -37,7 +37,13 @@ function fixture() {
   const workspace = new VoiceWorkspace(deps);
   workspace.setTargets([first, second]);
   workspace.setView(first);
-  return { workspace, deps, media, connected: () => handlers?.connected() };
+  return {
+    workspace,
+    deps,
+    media,
+    connected: () => handlers?.connected(),
+    disconnected: () => handlers?.disconnected(),
+  };
 }
 describe("voice workspace", () => {
   it("changes a companion's work thread without replacing its voice call or audio", async () => {
@@ -93,6 +99,31 @@ describe("voice workspace", () => {
       sdp: "offer",
       options: { callId: "owner", voice: "spruce" },
     });
+  });
+  it("keeps the companion event feed attached through a temporary audio disconnect", async () => {
+    const f = fixture();
+    await f.workspace.start({ ...first, companion: true });
+    expect(f.workspace.hasVoiceEvents).toBe(false);
+    f.connected();
+    expect(f.workspace.hasVoiceEvents).toBe(true);
+    const callId = f.workspace.getSnapshot().callId;
+    f.disconnected();
+    expect(f.workspace.getSnapshot().voice.status).toBe("reconnecting");
+    expect(f.workspace.hasVoiceEvents).toBe(true);
+    f.workspace.receiveFeed(
+      reduceVoiceFeed(emptyVoiceFeed, {
+        callId,
+        sequence: 1,
+        type: "transcript",
+        role: "assistant",
+        text: "Audio interrupted",
+        final: true,
+      }),
+    );
+    expect(f.workspace.getSnapshot().feed.transcripts[0]?.text).toBe("Audio interrupted");
+    f.connected();
+    await f.workspace.stop();
+    expect(f.workspace.hasVoiceEvents).toBe(false);
   });
   it("uses only basic voice on an older host even with advanced preferences saved", async () => {
     const f = fixture();
@@ -308,6 +339,61 @@ describe("voice workspace", () => {
     });
     f.workspace.receiveFeed(feed);
     expect(f.workspace.getSnapshot().voice.status).toBe("idle");
+  });
+  it("checks only the latest transcript id when partial captions arrive after a full history", async () => {
+    const f = fixture();
+    const target = { ...first, companion: true };
+    await f.workspace.start(target);
+    f.connected();
+    let feed = reduceVoiceFeed(emptyVoiceFeed, {
+      callId: "call-1",
+      sequence: 1,
+      type: "target",
+      threadId: target.threadId,
+    });
+    for (let sequence = 2; sequence <= 41; sequence++) {
+      feed = reduceVoiceFeed(feed, {
+        callId: "call-1",
+        sequence,
+        type: "transcript",
+        role: "assistant",
+        text: "Completed caption",
+        final: true,
+      });
+    }
+    let inspected = 0;
+    feed = {
+      ...feed,
+      transcripts: feed.transcripts.map((entry) => ({
+        ...entry,
+        get id() {
+          inspected++;
+          return entry.id;
+        },
+      })),
+    };
+    f.workspace.receiveFeed(feed);
+    inspected = 0;
+    let updates = 0;
+    const unsubscribe = f.workspace.subscribe(() => updates++);
+    try {
+      for (let sequence = 42; sequence <= 91; sequence++) {
+        feed = reduceVoiceFeed(feed, {
+          callId: "call-1",
+          sequence,
+          type: "transcript",
+          role: "assistant",
+          text: "x",
+          final: false,
+        });
+        f.workspace.receiveFeed(feed);
+      }
+      expect({ inspected, updates }).toEqual({ inspected: 50, updates: 50 });
+      expect(f.workspace.getSnapshot().feed.partial.assistant).toBe("x".repeat(50));
+    } finally {
+      unsubscribe();
+      await f.workspace.stop();
+    }
   });
   it("acts on final spoken controls once, never on partial text or assistant speech", async () => {
     const f = fixture();

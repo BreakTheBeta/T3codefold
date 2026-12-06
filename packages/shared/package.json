@@ -3,6 +3,18 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./herdrAttachStream": {
+      "types": "./src/herdrAttachStream.ts",
+      "import": "./src/herdrAttachStream.ts"
+    },
+    "./herdrCorePipe": {
+      "types": "./src/herdrCorePipe.ts",
+      "import": "./src/herdrCorePipe.ts"
+    },
+    "./herdrTranscript": {
+      "types": "./src/herdrTranscript.ts",
+      "import": "./src/herdrTranscript.ts"
+    },
     "./png": {
       "types": "./src/png.ts",
       "import": "./src/png.ts"

@@ -19,6 +19,8 @@ import { WS_METHODS } from "./rpc.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
+  [WS_METHODS.herdrConnectSend]: AuthOrchestrationOperateScope,
+  [WS_METHODS.herdrPaneInput]: AuthTerminalOperateScope,
   [WS_METHODS.voiceCompanionStart]: AuthOrchestrationOperateScope,
   [WS_METHODS.voiceCompanionStop]: AuthOrchestrationOperateScope,
   [WS_METHODS.voiceCompanionSelect]: AuthOrchestrationOperateScope,

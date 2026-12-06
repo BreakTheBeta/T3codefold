@@ -99,6 +99,8 @@ internal class TerminalCanvasView(context: Context) : View(context) {
 
   var onScrollRows: ((Int) -> Unit)? = null
   var onRequestKeyboard: (() -> Unit)? = null
+  var onPointerInput: ((Float, Float, Int) -> Boolean)? = null
+  var deferKeyboardOnTouch = false
   var onCellMetricsChanged: (() -> Unit)? = null
   var selectionDelegate: TerminalSelectionDelegate? = null
 
@@ -565,17 +567,23 @@ internal class TerminalCanvasView(context: Context) : View(context) {
   }
 
   private inner class TerminalGestureListener : GestureDetector.SimpleOnGestureListener() {
+    private var reportedScroll = false
+
+    private fun report(event: MotionEvent, wheel: Int): Boolean =
+      onPointerInput?.invoke(event.x - contentPadding, event.y - contentPadding, wheel) == true
     override fun onDown(event: MotionEvent): Boolean {
       scroller.forceFinished(true)
       removeCallbacks(flingRunnable)
-      onRequestKeyboard?.invoke()
+      reportedScroll = false
+      if (!deferKeyboardOnTouch) onRequestKeyboard?.invoke()
       return true
     }
 
     override fun onSingleTapUp(event: MotionEvent): Boolean {
       if (selectionActive) {
         clearSelection()
-      } else {
+      } else if (!report(event, 0)) {
+        if (deferKeyboardOnTouch) onRequestKeyboard?.invoke()
         performClick()
       }
       return true
@@ -595,7 +603,8 @@ internal class TerminalCanvasView(context: Context) : View(context) {
       val rows = scrollRemainder.toInt()
       if (rows != 0) {
         scrollRemainder -= rows
-        onScrollRows?.invoke(rows)
+        if (current != null && report(current, rows)) reportedScroll = true
+        else onScrollRows?.invoke(rows)
       }
       return true
     }
@@ -606,6 +615,7 @@ internal class TerminalCanvasView(context: Context) : View(context) {
       velocityX: Float,
       velocityY: Float
     ): Boolean {
+      if (reportedScroll) return true
       flingLastY = 0
       scroller.fling(0, 0, 0, velocityY.toInt(), 0, 0, Int.MIN_VALUE / 2, Int.MAX_VALUE / 2)
       postOnAnimation(flingRunnable)

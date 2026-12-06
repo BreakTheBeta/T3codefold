@@ -1,3 +1,4 @@
+import { appendOutput, EMPTY_TERMINAL_OUTPUT_STATE } from "./terminalOutput.ts";
 import { manualFoldServerCommand, supportsFoldUpdates } from "@t3tools/shared/foldRelease";
 import {
   errorI18nMessage,
@@ -8,6 +9,7 @@ import {
   withI18nMessage,
 } from "../errors/translatable.ts";
 import {
+  DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
   type DesktopUpdateChannel,
   type EnvironmentId,
   type ProviderInstanceId,
@@ -1602,11 +1604,76 @@ export function createServerEnvironmentAtoms<R, E>(
     concurrency: configConcurrency,
   });
 
+  const herdrPaneScheduler = createAtomCommandScheduler();
   return {
     configValueAtom,
+    herdrPane: createEnvironmentSubscriptionAtomFamily(runtime, {
+      label: "herdrConnect:pane",
+      idleTtlMs: 0,
+      subscribe: (input: EnvironmentRpcInput<typeof WS_METHODS.herdrPaneOpen>) =>
+        subscribe(WS_METHODS.herdrPaneOpen, input).pipe(
+          Stream.scan(
+            (): {
+              streamId: string | null;
+              writable: boolean;
+              closed: boolean;
+              output: typeof EMPTY_TERMINAL_OUTPUT_STATE;
+              grid: { cols: number; rows: number } | null;
+            } => ({
+              streamId: null,
+              writable: false,
+              closed: false,
+              output: EMPTY_TERMINAL_OUTPUT_STATE,
+              grid: null,
+            }),
+            (view, event) => {
+              switch (event.type) {
+                case "ready":
+                  return {
+                    streamId: event.streamId,
+                    writable: event.writable,
+                    closed: false,
+                    output: EMPTY_TERMINAL_OUTPUT_STATE,
+                    grid: null,
+                  };
+                case "output":
+                  return {
+                    ...view,
+                    output: appendOutput(
+                      view.output,
+                      event.data,
+                      DEFAULT_MAX_TERMINAL_BUFFER_BYTES,
+                    ),
+                  };
+                case "resize":
+                  return { ...view, grid: { cols: event.cols, rows: event.rows } };
+                case "closed":
+                  return { ...view, closed: true, writable: false };
+              }
+            },
+          ),
+        ),
+    }),
+    herdrPaneInput: createEnvironmentRpcCommand(runtime, {
+      label: "herdrConnect:paneInput",
+      tag: WS_METHODS.herdrPaneInput,
+      scheduler: herdrPaneScheduler,
+      concurrency: {
+        mode: "serial",
+        key: ({ environmentId, input }) => JSON.stringify([environmentId, input.streamId]),
+      },
+    }),
     herdrConnectSnapshot: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "herdrConnect:snapshot",
       tag: WS_METHODS.herdrConnectSnapshot,
+    }),
+    herdrConnectConversation: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "herdrConnect:conversation",
+      tag: WS_METHODS.herdrConnectConversation,
+    }),
+    herdrConnectSend: createEnvironmentRpcCommand(runtime, {
+      label: "herdrConnect:send",
+      tag: WS_METHODS.herdrConnectSend,
     }),
     factorySetEnabled: createEnvironmentRpcCommand(runtime, {
       label: "factory:SetEnabled",

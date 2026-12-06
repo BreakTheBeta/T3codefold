@@ -74,8 +74,8 @@ function FactoryWorkspace({
   const { environment, cardId } = selectFactoryTarget(environments, selected, destination);
   const activeBackend =
     backend ?? (destination.cardId || destination.environmentId ? "t3" : "herdr");
-  return (
-    <SettingsScreen title={m(msg("Herdr Connect"))}>
+  const controls = (
+    <>
       <View className="flex-row flex-wrap gap-2 px-4 py-2">
         <Button
           label={m(msg("Herdr Core"))}
@@ -114,15 +114,24 @@ function FactoryWorkspace({
           ))}
         </ScrollView>
       ) : null}
+    </>
+  );
+  if (environment && activeBackend === "herdr") {
+    return (
+      <HerdrFactoryScreen
+        key={environment.environmentId}
+        environmentId={environment.environmentId}
+        controls={controls}
+      />
+    );
+  }
+  return (
+    <SettingsScreen title={m(msg("Herdr Connect"))}>
+      {controls}
       {!environment ? (
         <Text className="p-5 text-foreground-muted">
           {m(msg("Connect a T3 Code environment to continue."))}
         </Text>
-      ) : activeBackend === "herdr" ? (
-        <HerdrFactoryScreen
-          key={environment.environmentId}
-          environmentId={environment.environmentId}
-        />
       ) : (
         <View className="flex-1 overflow-hidden">
           <View pointerEvents="none" className="absolute inset-0 overflow-hidden bg-screen">

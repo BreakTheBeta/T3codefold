@@ -34,6 +34,8 @@ internal object GhosttyBridge {
     repeat: Boolean
   ): ByteArray
 
+  @JvmStatic external fun nativeEncodePointer(handle: Long, x: Float, y: Float, wheel: Int): ByteArray
+
   @JvmStatic external fun nativeApplicationCursorKeys(handle: Long): Boolean
 
   @JvmStatic

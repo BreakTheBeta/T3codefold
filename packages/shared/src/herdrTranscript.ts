@@ -1,4 +1,30 @@
-import { type CoreItem, mergeCoreItems } from "./protocol.ts";
+export interface CorePart {
+  readonly id: string;
+  readonly kind: "text" | "tool" | "notice" | "interaction";
+  readonly text: string;
+  readonly name?: string;
+  readonly state?: string;
+  readonly callId?: string;
+  readonly output?: string;
+}
+export interface CoreItem {
+  readonly id: string;
+  readonly sequence: number;
+  readonly revision: number;
+  /** Provider-recorded ISO time, when the transcript row has one. */
+  readonly at?: string;
+  readonly role: "user" | "assistant" | "system" | "agent";
+  readonly source: string;
+  readonly parts: readonly CorePart[];
+}
+export function mergeCoreItems(previous: readonly CoreItem[], incoming: readonly CoreItem[]) {
+  const items = new Map(previous.map((item) => [item.id, item]));
+  for (const item of incoming) {
+    const old = items.get(item.id);
+    if (!old || item.revision > old.revision) items.set(item.id, item);
+  }
+  return [...items.values()].sort((a, b) => a.sequence - b.sequence || a.id.localeCompare(b.id));
+}
 
 const object = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === "object" && !Array.isArray(value)
@@ -190,4 +216,15 @@ function promptSource(value: string) {
   if (/<(cross-session-message|teammate-message|agent-message)\b/.test(value.slice(0, 400)))
     return "peer agent";
   return "provider user record (origin unverified)";
+}
+
+const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9-]{7,79}$/;
+
+export function transcriptProvider(name: string | null | undefined): TranscriptProvider | null {
+  const base = name?.split("/").pop()?.toLowerCase();
+  return base === "claude" || base === "codex" ? base : null;
+}
+
+export function isSessionId(value: string | null | undefined): value is string {
+  return !!value && SESSION_ID.test(value);
 }

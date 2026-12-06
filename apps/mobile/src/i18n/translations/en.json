@@ -12770,5 +12770,16 @@
   "729aee320c60dae6": "Hide all",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Tool calls in chat",
-  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show."
+  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
+  "cd95fa8d448cef0a": "Could not send the message.",
+  "cc3b78936ef6cc04": "No conversation is linked to this terminal.",
+  "283df0a47fa13e2b": "No messages yet.",
+  "37955774bf9b9e50": "Loading conversation…",
+  "d2f5957957fd1818": "Herdr may have received the message. Refresh the conversation and check before sending again.",
+  "81164e2462ed4947": "I checked. Allow sending",
+  "239e02315a53e240": "Message",
+  "2fc1d5c6821755a7": "This agent is unavailable for messaging.",
+  "bd4b4aa569519a21": "Only recent messages are shown.",
+  "6bfbeeb36dd922d1": "The terminal closed.",
+  "1fe4e26e57638243": "Terminal input failed. Reconnect and try again."
 }

@@ -35,6 +35,7 @@ import { createTerminalOutputWriter } from "./terminalOutputWriter";
 
 interface TerminalInputEvent {
   readonly data: string;
+  readonly encoding?: "binary";
 }
 
 interface TerminalResizeEvent {
@@ -63,7 +64,8 @@ interface TerminalSurfaceProps extends ViewProps {
   readonly captureRequest?: number;
   readonly onCapture?: (text: string) => void;
   readonly theme?: TerminalTheme;
-  readonly onInput: (data: string) => void;
+  readonly touchInput?: boolean;
+  readonly onInput: (data: string, encoding?: "binary") => void;
   readonly onPaste?: (text: string) => void;
   readonly onResize: (size: { readonly cols: number; readonly rows: number }) => void;
   /** Whether the terminal wants application cursor keys (DECCKM) for its arrow keys. */
@@ -273,7 +275,7 @@ const ReadyTerminalSurface = memo(function ReadyTerminalSurface({
     if (!props.isRunning || props.readOnly) {
       return;
     }
-    onInput(event.nativeEvent.data);
+    onInput(event.nativeEvent.data, event.nativeEvent.encoding);
   };
   const handleNativeResize = (event: NativeSyntheticEvent<TerminalResizeEvent>) => {
     // The first grid event comes from the mounted native surface, after registration.
@@ -292,6 +294,7 @@ const ReadyTerminalSurface = memo(function ReadyTerminalSurface({
           appearanceScheme={themeAppearance}
           autoFocus={!props.readOnly && (props.autoFocus ?? true)}
           readOnly={props.readOnly ?? false}
+          touchInput={props.touchInput}
           backgroundColor={theme.background}
           focusRequest={props.isRunning && !props.readOnly ? (props.keyboardFocusRequest ?? 0) : 0}
           foregroundColor={theme.foreground}

@@ -17,9 +17,14 @@ import {
   type CoreReceipt,
 } from "./protocol.ts";
 import type { HerdrDestination } from "./destinations.ts";
-import { appendTranscript, type TranscriptProvider } from "./transcript.ts";
+import {
+  appendTranscript,
+  isSessionId,
+  transcriptProvider,
+  type TranscriptProvider,
+} from "@t3tools/shared/herdrTranscript";
 import { moduleRequest } from "./serviceModule.ts";
-import { isSessionId, resolveTranscripts, transcriptProvider } from "./discovery.ts";
+import { resolveTranscripts } from "./discovery.ts";
 // Labels written by herd-style launchers; used only when a setup publishes no mapping.
 const HERD_MAPPING: Record<string, string> = {
   name: "herd.name",

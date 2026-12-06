@@ -1,7 +1,10 @@
 import { BASIC_VOICE_NOTICE } from "@t3tools/client-runtime/realtime-voice/workspace";
 import { mediaDevices } from "react-native-webrtc";
 import { ListToggleRow } from "../../components/ui/ListToggleRow";
-import { useVoiceWorkspace } from "../voice-input/VoiceWorkspaceProvider";
+import {
+  useVoiceWorkspaceControls,
+  useVoiceWorkspaceSelector,
+} from "../voice-input/VoiceWorkspaceProvider";
 import { LocalDictationSettings } from "../voice-input/LocalDictationSettings";
 import { ControllerPressable } from "../controller/ControllerPressable";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
@@ -412,8 +415,10 @@ export function SettingsVoiceRouteScreen() {
 
 function LiveVoiceSettings() {
   const gt = useGT();
-  const { workspace, state, audio } = useVoiceWorkspace();
-  const enhanced = workspace.supportsVoiceControls();
+  const { workspace, audio } = useVoiceWorkspaceControls();
+  const preferences = useVoiceWorkspaceSelector((state) => state.preferences);
+  const voices = useVoiceWorkspaceSelector((state) => state.voices);
+  const enhanced = useVoiceWorkspaceSelector(() => workspace.supportsVoiceControls());
   const [microphones, setMicrophones] = useState<Array<{ deviceId: string; label: string }>>([]);
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const refresh = async () => {
@@ -454,15 +459,15 @@ function LiveVoiceSettings() {
         <SettingsSection title={gt`Speaking voice`} footer={gt`Changes apply to the next call.`}>
           <ListChoiceRow
             label={gt`Provider default`}
-            selected={!state.preferences.voice}
+            selected={!preferences.voice}
             onPress={() => void workspace.setPreferences({ voice: "" })}
           />
-          {state.voices.map((voice) => (
+          {voices.map((voice) => (
             <ListChoiceRow
               key={voice}
               label={voice}
               separated
-              selected={state.preferences.voice === voice}
+              selected={preferences.voice === voice}
               onPress={() => void workspace.setPreferences({ voice })}
             />
           ))}
@@ -471,7 +476,7 @@ function LiveVoiceSettings() {
       <SettingsSection title={gt`Live voice microphone on this device`}>
         <ListChoiceRow
           label={gt`System default`}
-          selected={!state.preferences.microphoneId}
+          selected={!preferences.microphoneId}
           onPress={() => void workspace.setPreferences({ microphoneId: "" })}
         />
         {microphones
@@ -481,7 +486,7 @@ function LiveVoiceSettings() {
               key={device.deviceId}
               label={device.label}
               separated
-              selected={state.preferences.microphoneId === device.deviceId}
+              selected={preferences.microphoneId === device.deviceId}
               onPress={() => void workspace.setPreferences({ microphoneId: device.deviceId })}
             />
           ))}
@@ -503,7 +508,7 @@ function LiveVoiceSettings() {
         <ListToggleRow
           icon="speaker.wave.2.fill"
           label={gt`Mute speaker`}
-          value={state.preferences.outputMuted}
+          value={preferences.outputMuted}
           onValueChange={(outputMuted) => void workspace.setPreferences({ outputMuted })}
         />
       </SettingsSection>
@@ -513,7 +518,7 @@ function LiveVoiceSettings() {
           label={gt`Share what I’m viewing`}
           description={gt`Files, diffs and questions only`}
           disabled={!enhanced}
-          value={enhanced && state.preferences.shareContext}
+          value={enhanced && preferences.shareContext}
           onValueChange={(shareContext) => void workspace.setPreferences({ shareContext })}
         />
       </SettingsSection>

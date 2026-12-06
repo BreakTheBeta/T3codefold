@@ -12843,5 +12843,16 @@
   "729aee320c60dae6": "Dölj alla",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Verktygsanrop i chatten",
-  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid."
+  "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
+  "cd95fa8d448cef0a": "Det gick inte att skicka meddelandet.",
+  "cc3b78936ef6cc04": "Ingen konversation är kopplad till den här terminalen.",
+  "283df0a47fa13e2b": "Inga meddelanden ännu.",
+  "37955774bf9b9e50": "Läser in konversationen…",
+  "d2f5957957fd1818": "Herdr kan ha tagit emot meddelandet. Uppdatera konversationen och kontrollera innan du skickar igen.",
+  "81164e2462ed4947": "Jag har kontrollerat. Tillåt sändning",
+  "239e02315a53e240": "Meddelande",
+  "2fc1d5c6821755a7": "Det går inte att skicka meddelanden till den här agenten.",
+  "bd4b4aa569519a21": "Bara de senaste meddelandena visas.",
+  "6bfbeeb36dd922d1": "Terminalen stängdes.",
+  "1fe4e26e57638243": "Det gick inte att skicka indata till terminalen. Anslut igen och försök på nytt."
 }

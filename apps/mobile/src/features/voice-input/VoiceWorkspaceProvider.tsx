@@ -93,11 +93,6 @@ export function useVoiceWorkspaceSelector<A>(select: (state: VoiceWorkspaceState
   return useSyncExternalStore(workspace.subscribe, () => select(workspace.getSnapshot()));
 }
 
-export function useVoiceWorkspace() {
-  const value = useVoiceWorkspaceControls();
-  const state = useSyncExternalStore(value.workspace.subscribe, value.workspace.getSnapshot);
-  return { ...value, state };
-}
 export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
   const gt = useGT();
   const [route, setRoute] = useState({ speaker: false, audioRoute: "Phone" });
@@ -857,7 +852,11 @@ function VoicePanel({ inline }: { readonly inline: boolean }) {
 function VoicePanelDetails() {
   const gt = useGT();
   const messages = useMessages();
-  const { workspace, state } = useVoiceWorkspace();
+  const { workspace } = useVoiceWorkspaceControls();
+  const targets = useVoiceWorkspaceSelector((state) => state.targets);
+  const target = useVoiceWorkspaceSelector((state) => state.target);
+  const view = useVoiceWorkspaceSelector((state) => state.view);
+  const hasVoiceEvents = useVoiceWorkspaceSelector(() => workspace.hasVoiceEvents);
   return (
     <ScrollView className="border-t border-border px-3" showsVerticalScrollIndicator={false}>
       <VoiceSettings />
@@ -868,64 +867,80 @@ function VoicePanelDetails() {
             showsHorizontalScrollIndicator={false}
             contentContainerClassName="gap-2"
           >
-            {state.targets.map((item) => (
+            {targets.map((item) => (
               <VoiceChoiceChip
                 key={`${item.environmentId}:${item.threadId}`}
                 label={item.title}
                 selected={
-                  item.environmentId === state.target?.environmentId &&
-                  item.threadId === state.target?.threadId
+                  item.environmentId === target?.environmentId && item.threadId === target?.threadId
                 }
                 onPress={() => void workspace.start(item)}
               />
             ))}
           </ScrollView>
-          {state.view ? (
+          {view ? (
             <VoiceSettingsRow
               icon="arrow.right.circle"
               label={gt`Switch to viewed task`}
               value={
-                state.target?.companion && state.target.environmentId === state.view.environmentId
+                target?.companion && target.environmentId === view.environmentId
                   ? gt`Keeps this call connected`
                   : gt`Reconnects this call`
               }
               onPress={() => {
-                if (state.view) void workspace.start(state.view);
+                void workspace.start(view);
               }}
             />
           ) : null}
         </View>
       </VoiceSection>
-      {state.feed.transcripts.length > 0 ||
-      state.feed.partial.user ||
-      state.feed.partial.assistant ? (
-        <View className="pt-4">
-          <VoiceSection title={gt`Transcript`}>
-            <View className="gap-3 px-4 py-3">
-              {state.feed.transcripts.map((entry) => (
-                <View key={entry.id} className="gap-0.5">
-                  <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
-                    {entry.role === "user" ? gt`You` : "Codex"}
-                  </Text>
-                  <Text className="text-sm leading-normal text-foreground">{entry.text}</Text>
-                </View>
-              ))}
-              {state.feed.partial.user || state.feed.partial.assistant ? (
-                <Text className="text-sm italic leading-normal text-foreground-muted">
-                  {state.feed.partial.user || state.feed.partial.assistant}
-                </Text>
-              ) : null}
-            </View>
-          </VoiceSection>
-        </View>
-      ) : null}
+      <VoiceTranscript />
       <Text className="px-2 pb-3 pt-4 text-xs leading-normal text-foreground-muted">
-        {workspace.hasVoiceEvents
+        {hasVoiceEvents
           ? gt`Say ‘end voice call’ or ‘switch voice to [thread title]’.`
           : messages(BASIC_VOICE_NOTICE)}
       </Text>
     </ScrollView>
   );
+}
+
+function VoiceTranscript() {
+  const gt = useGT();
+  const visible = useVoiceWorkspaceSelector(
+    ({ feed }) =>
+      feed.transcripts.length > 0 || Boolean(feed.partial.user || feed.partial.assistant),
+  );
+  if (!visible) return null;
+  return (
+    <View className="pt-4">
+      <VoiceSection title={gt`Transcript`}>
+        <View className="gap-3 px-4 py-3">
+          <VoiceTranscriptLines />
+          <VoiceTranscriptPartial />
+        </View>
+      </VoiceSection>
+    </View>
+  );
+}
+
+function VoiceTranscriptLines() {
+  const gt = useGT();
+  const transcripts = useVoiceWorkspaceSelector(({ feed }) => feed.transcripts);
+  return transcripts.map((entry) => (
+    <View key={entry.id} className="gap-0.5">
+      <Text className="text-xs font-t3-medium uppercase tracking-wide text-foreground-muted">
+        {entry.role === "user" ? gt`You` : "Codex"}
+      </Text>
+      <Text className="text-sm leading-normal text-foreground">{entry.text}</Text>
+    </View>
+  ));
+}
+
+function VoiceTranscriptPartial() {
+  const text = useVoiceWorkspaceSelector(({ feed }) => feed.partial.user || feed.partial.assistant);
+  return text ? (
+    <Text className="text-sm italic leading-normal text-foreground-muted">{text}</Text>
+  ) : null;
 }
 
 export function useVoiceViewContext(source: string, text: string | null) {

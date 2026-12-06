@@ -4117,7 +4117,9 @@ export const layer = Layer.unwrap(
               reportProfiles,
               readSettingsClient(url.value),
             ).pipe(
-              Layer.merge(foldWsRpc(session.sessionId)),
+              Layer.merge(
+                foldWsRpc(session.sessionId, session.scopes.includes(AuthTerminalOperateScope)),
+              ),
               Layer.provideMerge(RpcSerialization.layerJson),
               // Handler-context reporters see only request defects, not server-wide defects.
               Layer.provide(DefectReporter.layer),

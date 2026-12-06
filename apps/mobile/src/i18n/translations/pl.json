@@ -14014,5 +14014,16 @@
   "729aee320c60dae6": "Ukryj wszystko",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Wywołania narzędzi na czacie",
-  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne."
+  "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
+  "cd95fa8d448cef0a": "Nie udało się wysłać wiadomości.",
+  "cc3b78936ef6cc04": "Z tym terminalem nie jest powiązana żadna rozmowa.",
+  "283df0a47fa13e2b": "Brak wiadomości.",
+  "37955774bf9b9e50": "Wczytywanie rozmowy…",
+  "d2f5957957fd1818": "Herdr mógł odebrać wiadomość. Odśwież rozmowę i sprawdź ją przed ponownym wysłaniem.",
+  "81164e2462ed4947": "Sprawdzono. Zezwól na wysyłanie",
+  "239e02315a53e240": "Wiadomość",
+  "2fc1d5c6821755a7": "Do tego agenta nie można wysyłać wiadomości.",
+  "bd4b4aa569519a21": "Wyświetlane są tylko ostatnie wiadomości.",
+  "6bfbeeb36dd922d1": "Terminal został zamknięty.",
+  "1fe4e26e57638243": "Nie udało się wysłać danych do terminala. Połącz się ponownie i spróbuj jeszcze raz."
 }

@@ -46,6 +46,10 @@ class T3TerminalModule : Module() {
         view.readOnly = readOnly
       }
 
+      Prop("touchInput") { view: T3TerminalView, enabled: Boolean ->
+        view.touchInput = enabled
+      }
+
       Prop("autoFocus") { view: T3TerminalView, autoFocus: Boolean ->
         view.autoFocus = autoFocus
       }

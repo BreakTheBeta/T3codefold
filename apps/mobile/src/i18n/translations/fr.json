@@ -13023,5 +13023,16 @@
   "729aee320c60dae6": "Tout masquer",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Appels d’outils dans la discussion",
-  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
+  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
+  "cd95fa8d448cef0a": "Impossible d’envoyer le message.",
+  "cc3b78936ef6cc04": "Aucune conversation n’est associée à ce terminal.",
+  "283df0a47fa13e2b": "Aucun message pour le moment.",
+  "37955774bf9b9e50": "Chargement de la conversation…",
+  "d2f5957957fd1818": "Herdr a peut-être reçu le message. Actualisez la conversation et vérifiez avant de le renvoyer.",
+  "81164e2462ed4947": "J’ai vérifié. Autoriser l’envoi",
+  "239e02315a53e240": "Message",
+  "2fc1d5c6821755a7": "Cet agent ne peut pas recevoir de messages.",
+  "bd4b4aa569519a21": "Seuls les messages récents sont affichés.",
+  "6bfbeeb36dd922d1": "Le terminal s’est fermé.",
+  "1fe4e26e57638243": "La saisie dans le terminal a échoué. Reconnectez-vous et réessayez."
 }

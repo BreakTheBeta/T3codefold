@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { HerdrWorkspace } from "./workspace.ts";
 import { CoreDeliveryUnknown, type CoreTransport } from "./client.ts";
 import { readHerdrDestinations, validateHerdrTarget } from "./destinations.ts";
-import { appendTranscript } from "./transcript.ts";
+import { appendTranscript } from "@t3tools/shared/herdrTranscript";
 
 const destination = {
   id: "one",

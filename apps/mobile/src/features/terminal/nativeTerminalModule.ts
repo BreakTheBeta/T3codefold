@@ -14,6 +14,7 @@ interface ExpoGlobalWithViewConfig {
 
 interface TerminalInputEvent {
   readonly data: string;
+  readonly encoding?: "binary";
 }
 
 interface TerminalPasteEvent {
@@ -30,6 +31,7 @@ export interface NativeTerminalSurfaceProps extends ViewProps {
   readonly appearanceScheme?: "light" | "dark";
   readonly autoFocus?: boolean;
   readonly readOnly?: boolean;
+  readonly touchInput?: boolean;
   readonly focusRequest?: number;
   readonly captureRequest?: number;
   readonly onCapture?: (event: NativeSyntheticEvent<{ readonly text: string }>) => void;

@@ -12970,5 +12970,16 @@
   "729aee320c60dae6": "Ocultar todas",
   "85e05be6a9ae3c23": "Zen",
   "9ef3a733ac26bb62": "Chamadas de ferramentas no chat",
-  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem."
+  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
+  "cd95fa8d448cef0a": "Não foi possível enviar a mensagem.",
+  "cc3b78936ef6cc04": "Nenhuma conversa está vinculada a este terminal.",
+  "283df0a47fa13e2b": "Ainda não há mensagens.",
+  "37955774bf9b9e50": "Carregando conversa…",
+  "d2f5957957fd1818": "O Herdr pode ter recebido a mensagem. Atualize a conversa e confira antes de enviá-la novamente.",
+  "81164e2462ed4947": "Já conferi. Permitir o envio",
+  "239e02315a53e240": "Mensagem",
+  "2fc1d5c6821755a7": "Não é possível enviar mensagens para este agente.",
+  "bd4b4aa569519a21": "Apenas as mensagens recentes são exibidas.",
+  "6bfbeeb36dd922d1": "O terminal foi fechado.",
+  "1fe4e26e57638243": "Falha ao enviar texto ao terminal. Reconecte-se e tente novamente."
 }

@@ -69,8 +69,6 @@ sudo t3 browser setup
 
 This installs an AppArmor profile for Chrome's sandbox plus missing libraries and fonts. Never run the T3 server as root (Chrome's sandbox rejects root); if sandboxing is impossible on your host, set `T3CODE_SERVER_BROWSER_SANDBOX=0` in the server environment and restart.
 
-Fold agents can also [hand off work to another environment](./handoffs.md).
-
 ## Link another environment
 
 Link two T3 Code machines (beta) so agents on one can launch, message, delegate to, and manage threads on the other.

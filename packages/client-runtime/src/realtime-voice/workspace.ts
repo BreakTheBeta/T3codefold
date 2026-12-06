@@ -87,7 +87,8 @@ export class VoiceWorkspace {
   private listeners = new Set<() => void>();
   private controller: RealtimeVoiceController | null = null;
   private generation = 0;
-  private lastCommandSequence = 0;
+  private lastScannedTranscriptId = 0;
+  private companionEventsReady = false;
   private contextPending: Promise<void> = Promise.resolve();
   private latestContext = "";
   private preferencesChanged = false;
@@ -129,7 +130,7 @@ export class VoiceWorkspace {
   get hasVoiceEvents() {
     return (
       this.state.callTarget?.enhancedVoice === true &&
-      (!this.state.callTarget.companion || this.state.voice.status === "live")
+      (!this.state.callTarget.companion || this.companionEventsReady)
     );
   }
   setTargets(targets: readonly VoiceTarget[]) {
@@ -257,7 +258,8 @@ export class VoiceWorkspace {
     const previous = this.controller;
     this.controller = null;
     const callId = this.dependencies.createCallId();
-    this.lastCommandSequence = 0;
+    this.lastScannedTranscriptId = 0;
+    this.companionEventsReady = false;
     this.latestContext = "";
     // Retire the old identity before awaiting its close notification.
     this.update({
@@ -285,6 +287,8 @@ export class VoiceWorkspace {
           : this.dependencies.stopRemote(target),
       changed: (voice) => {
         if (generation !== this.generation) return;
+        // Keep the original socket owner through audio recovery.
+        if (voice.status === "live") this.companionEventsReady = true;
         this.update({ voice });
         if (voice.status === "live" && this.state.preferences.shareContext)
           void this.shareContext();
@@ -355,24 +359,27 @@ export class VoiceWorkspace {
       feed.sequence <= this.state.feed.sequence
     )
       return;
-    this.update({ feed });
-    if (this.state.target?.companion && feed.targetThreadId) {
-      const target = this.state.targets.find(
-        (candidate) =>
-          candidate.environmentId === this.state.target?.environmentId &&
-          candidate.threadId === feed.targetThreadId,
-      );
-      if (target) this.update({ target });
+    let target = this.state.target;
+    if (target?.companion && feed.targetThreadId && target.threadId !== feed.targetThreadId) {
+      const environmentId = target.environmentId;
+      target =
+        this.state.targets.find(
+          (candidate) =>
+            candidate.environmentId === environmentId && candidate.threadId === feed.targetThreadId,
+        ) ?? target;
     }
+    this.update({ feed, target });
     if (feed.phase === "closed" || feed.phase === "error") {
       const notice = feed.error ?? feed.lastEvent?.text ?? "The provider ended this call.";
       void this.stop();
       this.update({ notice });
       return;
     }
+    if ((feed.transcripts.at(-1)?.id ?? 0) <= this.lastScannedTranscriptId) return;
     for (const entry of feed.transcripts) {
-      if (entry.id <= this.lastCommandSequence || entry.role !== "user") continue;
-      this.lastCommandSequence = entry.id;
+      if (entry.id <= this.lastScannedTranscriptId) continue;
+      this.lastScannedTranscriptId = entry.id;
+      if (entry.role !== "user") continue;
       const command = parseVoiceCommand(entry.text);
       if (command?.type === "end") {
         void this.stop();

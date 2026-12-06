@@ -1,10 +1,9 @@
 import * as Schema from "effect/Schema";
 import type { HerdrClient } from "./client.ts";
 import { ExecResult } from "./protocol.ts";
-import type { TranscriptProvider } from "./transcript.ts";
+import { isSessionId, type TranscriptProvider } from "@t3tools/shared/herdrTranscript";
 
 const decodeExec = Schema.decodeUnknownSync(ExecResult);
-const SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9-]{7,79}$/;
 
 // Provider session ids are unique, so a glob over each provider's default store finds the file
 // without reproducing Claude's cwd-slug rules. Newest match wins if a session was copied.
@@ -25,15 +24,6 @@ sys.stdout.write(json.dumps(out))
 export interface TranscriptQuery {
   readonly id: string;
   readonly provider: TranscriptProvider;
-}
-
-export function transcriptProvider(name: string | null | undefined): TranscriptProvider | null {
-  const base = name?.split("/").pop()?.toLowerCase();
-  return base === "claude" || base === "codex" ? base : null;
-}
-
-export function isSessionId(value: string | null | undefined): value is string {
-  return !!value && SESSION_ID.test(value);
 }
 
 export async function resolveTranscripts(
