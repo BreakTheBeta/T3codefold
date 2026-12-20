@@ -55,6 +55,15 @@ describe("phone-local streaming dictation", () => {
     expect(f.text()).toBe("hello first second last");
     expect(f.session.currentState.phase).toBe("idle");
   });
+  it("sends after the final phrase commits", async () => {
+    const f = fixture();
+    const sent = Promise.withResolvers<string>();
+    await f.session.start(f.target);
+    f.final("last");
+    expect(f.session.queueSend(f.target.ownerKey, () => sent.resolve(f.text()))).toBe(true);
+    await expect(sent.promise).resolves.toBe("hello last");
+    expect(f.session.getSnapshot().pendingSendOwnerKey).toBeNull();
+  });
   it("rejects stale events after cancellation and preserves completed phrases", async () => {
     const f = fixture();
     await f.session.start(f.target);

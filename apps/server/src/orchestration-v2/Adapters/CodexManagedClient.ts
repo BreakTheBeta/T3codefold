@@ -10,7 +10,9 @@ import * as CodexErrors from "effect-codex-app-server/errors";
 import type { CodexEffectiveRuntime } from "../../provider/CodexManagedRuntime.ts";
 import type { ProviderAdapterOpenSessionError } from "@t3tools/provider-core/server/ProviderAdapter";
 
-type Client = CodexClient.CodexAppServerClient["Service"];
+type Client = CodexClient.CodexAppServerClient["Service"] & {
+  readonly windowsShellThreads?: Effect.Effect<ReadonlyArray<string>>;
+};
 
 interface Connection {
   readonly scope: Scope.Closeable;
@@ -172,6 +174,9 @@ export const makeManagedCodexClient = Effect.fn("makeManagedCodexClient")(functi
   });
 
   return {
+    windowsShellThreads: Effect.suspend(
+      () => current.client.windowsShellThreads ?? Effect.succeed([]),
+    ),
     awaitTermination,
     raw: {
       get notifications() {

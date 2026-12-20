@@ -86,12 +86,15 @@ export const makeRealtimeVoiceSessionResolver = Effect.fn("makeRealtimeVoiceSess
             return { runtime, providerThread: resumed };
           }),
         )
-        .pipe(Effect.mapError(() => new ProviderRealtimeVoiceError({ threadId, operation })));
+        .pipe(
+          // oxlint-disable-next-line t3code/require-error-cause -- The voice RPC exposes only its stable operation error.
+          Effect.mapError(() => new ProviderRealtimeVoiceError({ threadId, operation })),
+        );
   },
 );
 
 type VoiceRuntime = Pick<
-  ProviderAdapter.ProviderAdapterV2SessionRuntime,
+  ProviderAdapter.ProviderAdapterSessionRuntime,
   "startRealtimeVoice" | "stopRealtimeVoice"
 >;
 

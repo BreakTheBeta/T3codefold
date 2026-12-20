@@ -75,7 +75,7 @@ Paint splatter across the chat canvas in every theme's colours, on the unfolded 
 
 ## More than upstream
 
-Compared with upstream `main` at [31eda1ce8a](https://github.com/pingdotgg/t3code/commit/31eda1ce8a25b5457791472826125c329c15fc8d), synced **6 December 2026**, Fold adds the features below. They describe the code on Fold's `main`; an older published installer may not include every change.
+Compared with upstream `main` at [289a4471b9](https://github.com/pingdotgg/t3code/commit/289a4471b9adc55fdc885f0c81d8733240dc94d3), synced **20 December 2026**, Fold adds the features below. They describe the code on Fold's `main`; an older published installer may not include every change.
 
 | Feature                              | What you get                                                                                                                                                                                                                                           | Available in                             |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |

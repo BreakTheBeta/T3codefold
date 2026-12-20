@@ -9,7 +9,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 
-import { serializeEditorDoc } from "~/composer-rich-text-doc";
+import { serializeEditorDoc } from "@t3tools/client-runtime/composer-editor/rich-text-doc";
 import {
   currentLineRange,
   currentWordRange,
@@ -21,12 +21,6 @@ import {
   type TextRange,
   type VimMotion,
 } from "~/vim/vimText";
-
-// Composer Vim mode: NORMAL, INSERT and VISUAL editing over the Tiptap doc.
-// Motions run on a plain-text projection of the doc (one character per text
-// character, one placeholder per inline chip, a newline between blocks), so
-// the pure `~/vim/vimText` motions apply unchanged and every offset maps back
-// to a ProseMirror position.
 
 export type ComposerVimMode = "NORMAL" | "INSERT" | "VISUAL" | "VISUAL LINE";
 export type ComposerVimModeDisplay = { mode: ComposerVimMode; pending: string };

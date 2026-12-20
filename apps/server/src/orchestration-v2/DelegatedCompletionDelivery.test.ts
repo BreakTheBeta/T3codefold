@@ -4,6 +4,7 @@ import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it, vi } from "@effect/vitest";
@@ -47,21 +48,26 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import { continueRestartedRun } from "./RestartContinuation.ts";
 import * as RuntimeLayer from "./runtimeLayer.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
-import { limitRecoveryCommand } from "./UsageLimitRecoveryWorker.ts";
-import * as ProviderTurnStartServiceTestkit from "./ProviderTurnStartService.testkit.ts";
+import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
+import * as ProviderTurnStartServiceTestkit from "../../testkit/ProviderTurnStartFixtures.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderContinuationService from "./ProviderContinuationService.ts";
 
 const layerPlatformTest = Layer.merge(
-  Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
+  Layer.mergeAll(
+    NodeServices.layer,
+    NodeCrypto.layer,
+    NodeCrypto.layerSecureRandom,
+    FetchHttpClient.layer,
+  ),
   Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
     resolveLink: () => Effect.die("unused title link"),
   }),
@@ -90,10 +96,10 @@ const driver = ProviderDriverKind.make("codex");
 const orchestrationAdapter = {
   instanceId: modelSelection.instanceId,
   driver,
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
   openSession: () => Effect.die("sessions are not used by delegated completion tests"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} as ProviderAdapter.ProviderAdapter["Service"];
 const providerInstance = {
   instanceId: modelSelection.instanceId,
   driverKind: driver,
@@ -162,12 +168,14 @@ const layerTest = Layer.mergeAll(
   Layer.provide(ServerSettings.layerTest()),
   Layer.provide(layerTestProviderInstanceRegistry),
   Layer.provide(layerPlatformTest),
+  Layer.provide(NodeCrypto.layerSecureRandom),
 );
 
 // ProviderContinuationService consumes the orchestrator's continuation queue, as in production.
 const layerContinuationWorkerTest = ProviderContinuationService.layer.pipe(
   Layer.provide(Layer.merge(ProviderContinuationRequests.layer, IdAllocator.layer)),
   Layer.provideMerge(layerTest),
+  Layer.provide(NodeCrypto.layerSecureRandom),
 );
 
 const seedParentWithTerminalTask = (input: {
@@ -1767,19 +1775,24 @@ it.effect.each([
       "acknowledged",
     );
     const expectedCount = ["running", "waiting"].includes(status) ? 1 : 0;
+    // Count the recovered work when viewed from a settled run, then check the
+    // live shell's upstream rule that an active turn hides its pending list.
     assert.lengthOf(
       derivePendingBackgroundWork({
         latestRun: recovered.runs[0],
         runs: recovered.runs,
         turnItems: recovered.turnItems,
         providerThreads: recovered.providerThreads,
+        hasActiveRun: false,
       }),
       expectedCount,
     );
-    // A terminal child still owes its pending delivery to the parent.
-    assert.lengthOf(
-      (yield* orchestrator.getThreadShell(threadId))!.pendingBackgroundTasks ?? [],
-      1,
+    const shell = (yield* orchestrator.getThreadShell(threadId))!;
+    assert.equal(shell.activityRunStatus, "starting");
+    assert.isEmpty(shell.pendingBackgroundTasks ?? []);
+    assert.equal(
+      recovered.subagents.find((task) => task.id === taskIds[0])?.completionDelivery?.state,
+      "pending",
     );
     assert.deepEqual(
       recovered.nodes.filter((node) => taskIds.includes(node.id)).map((node) => node.status),
@@ -3573,9 +3586,9 @@ it.layer(layerTest)("delegated tasks across a server restart", (it) => {
                 cwd: "/repo",
                 model: modelSelection.model,
                 capabilities: {
-                  ...CodexProviderCapabilitiesV2,
+                  ...CodexProviderCapabilities,
                   sessions: {
-                    ...CodexProviderCapabilitiesV2.sessions,
+                    ...CodexProviderCapabilities.sessions,
                     supportsMultipleProviderThreadsPerSession: false,
                   },
                 },

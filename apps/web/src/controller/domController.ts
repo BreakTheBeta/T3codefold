@@ -222,7 +222,7 @@ export function createDomController(
           return;
         }
         if (unwindPane(scope)) return;
-        if (scope.dataset.workspaceArea !== "sidebar" && focusWorkspaceArea("sidebar")) return;
+        if (scope.dataset.workspaceArea !== "sidebar" && focusWorkspaceArea("sidebar", doc)) return;
         back();
         return;
       }

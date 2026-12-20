@@ -1,4 +1,4 @@
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { ProviderRealtimeVoiceEvent } from "@t3tools/contracts";
 
 export type VoiceTranscript = { id: number; role: "user" | "assistant"; text: string };
@@ -34,7 +34,7 @@ export function reduceVoiceFeed(previous: VoiceFeed, event: ProviderRealtimeVoic
     return {
       ...next,
       phase: event.type === "started" ? "live" : event.type,
-      error: event.type === "error" ? (event.text ?? mFallback(msg("Voice failed"))) : state.error,
+      error: event.type === "error" ? (event.text ?? mSource(msg("Voice failed"))) : state.error,
     };
   if (!event.role) return next;
   const text = event.text ?? "";

@@ -1,5 +1,4 @@
-import { m } from "../../i18n/messages";
-import { useGT, useMessages } from "gt-react-native";
+import { mSource, useGT, useMessages } from "gt-react-native";
 import { useHardwareKeyboardCommand } from "../keyboard/hardwareKeyboardCommands";
 import {
   createContext,
@@ -136,7 +135,7 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
     () =>
       new VoiceWorkspace({
         createCallId: uuidv4,
-        resolve: m,
+        resolve: mSource,
         openMedia: (handlers, preferences) => {
           if (
             voiceInputBlocksSubmission(dictationSession.controller.currentState) ||

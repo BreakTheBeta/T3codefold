@@ -9,6 +9,7 @@ import { useResolveClassNames } from "uniwind";
 import { nativeHeaderScrollEdgeEffects } from "../../native/StackHeader";
 import { formSheetDetents } from "../../native/sheet-surface";
 import { NativeHeader, NativeScreen } from "../../native/ThemedScreenStack";
+import { SheetOpenContext } from "./SheetOpenContext";
 
 const HEADER_SCROLL_EDGE_EFFECTS = nativeHeaderScrollEdgeEffects(Platform.OS, Platform.Version);
 
@@ -49,7 +50,7 @@ export function Sheet(props: SheetProps) {
             className="flex-1 bg-sheet"
           >
             <ControllerConsole scopeKey={`sheet:${screenId}`} onBack={androidKeyboardFirst(close)}>
-              {props.children}
+              <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
               <NativeHeader
                 backgroundColor="rgba(0,0,0,0)"
                 tintColorClassName="accent-foreground"

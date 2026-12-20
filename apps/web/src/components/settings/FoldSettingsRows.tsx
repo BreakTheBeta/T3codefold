@@ -6,11 +6,11 @@ import {
   MIN_THEME_BACKDROP_INTENSITY,
 } from "@t3tools/contracts";
 import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@t3tools/contracts/settings";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, mSource, T, useGT, useMessages } from "gt-react";
 import { ShuffleIcon } from "lucide-react";
 import { type CSSProperties } from "react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { useTheme } from "../../hooks/useTheme";
 import { useThemeDerivedBackdropColors } from "../../themeBackdrop";
 import { Button } from "../ui/button";
@@ -68,7 +68,7 @@ export const FOLD_SETTINGS_DEFAULTS = {
 /** Labels for the Fold settings that differ from their defaults, for the restore dialog. */
 export function getFoldChangedSettingLabels(
   settings: UnifiedSettings,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<string> {
   const backdropCustomized = isThemeBackdropCustomized(settings);
   return [

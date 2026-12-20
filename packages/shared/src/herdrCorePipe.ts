@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Core uses Unix sockets and SSH stdio rather than HTTP.
+// oxlint-disable effecttsgo/node-builtin-import -- Core uses Unix sockets and SSH stdio rather than HTTP.
 import * as NodeNet from "node:net";
 import * as NodeChildProcess from "node:child_process";
 

@@ -36,7 +36,11 @@ import type { WorkspaceTab } from "./workspace-tabs-state";
 import { resetAndroidWorkspace } from "../../../lib/android-workspace-navigation";
 import { useNavigationTabOrder, useHiddenNavigationTabs } from "./navigation-tabs";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
-import { FLOATING_TABS, floatingTabsMetrics } from "./floating-workspace-tabs";
+import {
+  FLOATING_TABS,
+  floatingTabsBarWidth,
+  floatingTabsMetrics,
+} from "./floating-workspace-tabs";
 
 // Matches RAIL_WIDTH in the native rail.
 export const ANDROID_WORKSPACE_RAIL_WIDTH = 72;
@@ -134,9 +138,7 @@ export function AndroidWorkspaceNavigation(props: {
     rail ? 5 : 4,
   );
   // FloatingWorkspaceTabs starts the bar at the left inset, so a cutout narrows the room.
-  const barWidth =
-    (props.paneWidth ?? window.width) -
-    (Math.max(insets.left, FLOATING_TABS.edge) - FLOATING_TABS.edge);
+  const barWidth = floatingTabsBarWidth(props.paneWidth ?? window.width, insets.left);
   const metrics = floatingTabsMetrics(tabs.length, scale, fabSize, barWidth, props.fillWidth);
   const selectTab = (tab: AndroidWorkspaceNavigationTab) => {
     Keyboard.dismiss();
@@ -227,15 +229,7 @@ export function AndroidWorkspaceNavigation(props: {
               touchPassthrough
               accessible={false}
               accessibilityRole="tab"
-              accessibilityLabel={
-                tab === "settings"
-                  ? "Settings"
-                  : tab === "threads"
-                    ? "Chats"
-                    : tab === "pullRequests"
-                      ? "Pull requests"
-                      : "Usage"
-              }
+              accessibilityLabel={tab === "pullRequests" ? gt`Pull requests` : m(TAB_TITLES[tab])}
               accessibilityState={{ selected: selectedTab === tab }}
               onActivate={() => selectTab(tab)}
               style={{ flex: 1 }}
@@ -247,20 +241,19 @@ export function AndroidWorkspaceNavigation(props: {
   );
 }
 
-const WORKSPACE_TAB_OPTIONS = [
-  { value: "threads", label: "Chats" },
-  { value: "pullRequests", label: "PRs", accessibilityLabel: "Pull requests" },
-] as const;
-
 /** Chats/PRs switcher at the top of the split-view sidebar. */
 export function WorkspaceTabSwitcher(props: { readonly className?: string }) {
+  const gt = useGT();
   const workspace = useWorkspaceTabs();
   const selectTab = useSelectWorkspaceTab(workspace);
   if (!workspace) return null;
   return (
     <SegmentedControl
       role="tab"
-      options={WORKSPACE_TAB_OPTIONS}
+      options={[
+        { value: "threads", label: gt`Chats` },
+        { value: "pullRequests", label: gt`PRs`, accessibilityLabel: gt`Pull requests` },
+      ]}
       selected={workspace.state.selectedTab}
       onSelect={selectTab}
       className={props.className}

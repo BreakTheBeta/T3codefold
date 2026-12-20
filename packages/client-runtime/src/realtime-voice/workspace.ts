@@ -1,4 +1,4 @@
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 import type {
   EnvironmentId,
   ThreadId,
@@ -97,7 +97,7 @@ export class VoiceWorkspace {
   private resolve: M;
   constructor(dependencies: VoiceWorkspaceDependencies, preferences?: Partial<VoicePreferences>) {
     this.dependencies = dependencies;
-    this.resolve = dependencies.resolve ?? mFallback;
+    this.resolve = dependencies.resolve ?? mSource;
     this.state = { ...this.state, preferences: { ...this.state.preferences, ...preferences } };
   }
   getSnapshot = () => this.state;
@@ -132,6 +132,9 @@ export class VoiceWorkspace {
       this.state.callTarget?.enhancedVoice === true &&
       (!this.state.callTarget.companion || this.companionEventsReady)
     );
+  }
+  setMessageResolver(resolve: M) {
+    this.resolve = resolve;
   }
   setTargets(targets: readonly VoiceTarget[]) {
     this.update({ targets });

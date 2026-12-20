@@ -35,6 +35,7 @@ vi.mock("../../connection/catalog", () => ({
     removeRoute: "remove",
   },
 }));
+vi.mock("../../connection/onboarding", () => ({ pairRouteDirectly: "pairDirectly" }));
 vi.mock("../../state/session", async () => {
   const { Atom, AsyncResult } = await import("effect/reactivity");
   const Option = await import("effect/Option");

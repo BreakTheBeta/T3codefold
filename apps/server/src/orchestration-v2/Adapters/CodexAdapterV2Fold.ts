@@ -44,7 +44,7 @@ export const withCodexRealtimeVoiceFeature = (args: ReadonlyArray<string>) => [
 ];
 
 type VoiceMethods = Pick<
-  ProviderAdapter.ProviderAdapterV2SessionRuntime,
+  ProviderAdapter.ProviderAdapterSessionRuntime,
   | "listRealtimeVoices"
   | "appendRealtimeVoiceContext"
   | "realtimeVoiceEvents"
@@ -159,7 +159,9 @@ export const openCodexSessionClient = Effect.fn("CodexAdapterV2.openSessionClien
       settings: CodexSettings,
       environment: NodeJS.ProcessEnv,
     ) => Effect.Effect<
-      CodexClient.CodexAppServerClient["Service"],
+      CodexClient.CodexAppServerClient["Service"] & {
+        readonly windowsShellThreads?: Effect.Effect<ReadonlyArray<string>>;
+      },
       ProviderAdapter.ProviderAdapterOpenSessionError,
       Scope.Scope
     >;

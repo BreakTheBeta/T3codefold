@@ -3,7 +3,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { useCallback, type RefObject } from "react";
 
 import { scopedThreadKey } from "../../lib/scopedEntities";
-import type { ThreadListV2ThreadListItem } from "../threads/threadListV2";
+import type { ThreadListThreadRow } from "../threads/threadList";
 import { moveVimCursor, type VimEffect } from "./vimNavigation";
 import { getVimFocus, setVimFocus, useVimEffectHandler, useVimFocus } from "./vimNavigationRuntime";
 
@@ -23,11 +23,11 @@ export function useSidebarVimCursor(input: {
   const handleVimEffect = useCallback(
     (effect: VimEffect) => {
       const threads = listItems.flatMap((item) =>
-        item.type === "v2-thread"
+        item.type === "list-thread"
           ? [
               {
-                item: item as ThreadListV2ThreadListItem,
-                thread: (item as ThreadListV2ThreadListItem).item.thread,
+                item: item as ThreadListThreadRow,
+                thread: (item as ThreadListThreadRow).item.thread,
               },
             ]
           : [],

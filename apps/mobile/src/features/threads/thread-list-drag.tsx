@@ -1,3 +1,4 @@
+import { T, useGT, useMessages } from "gt-react-native";
 import type { LegendListRef } from "@legendapp/list/react-native";
 
 type LegendListState = ReturnType<LegendListRef["getState"]>;
@@ -44,10 +45,10 @@ import {
 } from "./threadDragDrop";
 import { threadDragGapOffset } from "./threadDragGap";
 import {
-  getThreadListV2OrderedSection,
-  isThreadListV2ListItem,
-  type ThreadListV2ListItem,
-} from "./threadListV2";
+  getThreadListOrderedSection,
+  isThreadListRowItem,
+  type ThreadListRowItem,
+} from "./threadList";
 import { createThreadMovePlanner, threadDragAction, type ThreadDragSection } from "./threadOrder";
 
 // Long enough that a flick still scrolls, short enough to beat the long-press
@@ -143,9 +144,9 @@ const ThreadListDragContext = createContext<{
   readonly fingerY: SharedValue<number>;
 } | null>(null);
 
-function dragSection(item: ThreadListV2ListItem): ThreadDragSection | null {
-  if (item.type === "v2-settled-shelf") return "settled";
-  if (item.type !== "v2-thread") return null;
+function dragSection(item: ThreadListRowItem): ThreadDragSection | null {
+  if (item.type === "list-settled-shelf") return "settled";
+  if (item.type !== "list-thread") return null;
   if (item.item.snoozed) return "snoozed";
   if (item.item.variant === "slim") return "settled";
   return item.item.pinned ? "pinned" : "active";
@@ -172,7 +173,7 @@ function createDropPolicy(
   };
   const planner = (destination: "pinned" | "active") =>
     createThreadMovePlanner({
-      ordered: getThreadListV2OrderedSection({ ...shared, section: destination }),
+      ordered: getThreadListOrderedSection({ ...shared, section: destination }),
       allThreads: shells,
       section: destination,
       // The Working beta orders Active by time, so only pins take a position.
@@ -216,11 +217,11 @@ function snapshotRows(
     const { offset, height } = geometry[index]!;
     offsets[item.key] = offset;
     version = (version * 31 + offset * 7 + height) % 2_147_483_647;
-    if (!isThreadListV2ListItem(item)) return;
+    if (!isThreadListRowItem(item)) return;
     rows.push({
       key: item.key,
       threadKey:
-        item.type === "v2-thread"
+        item.type === "list-thread"
           ? scopedThreadKey(item.item.thread.environmentId, item.item.thread.id)
           : null,
       section: dragSection(item),
@@ -251,6 +252,8 @@ export function ThreadListDragSurface(props: {
   /** Spread onto the list: a held row stays mounted and the list stops scrolling. */
   readonly children: (listProps: ThreadListDragListProps) => ReactNode;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const [undo, setUndo] = useState<DropUndo | null>(null);
   const undoGeneration = useRef(0);
@@ -318,6 +321,7 @@ export function ThreadListDragSurface(props: {
   const drag = useRef<Drag | null>(null);
   const frame = useRef<number | null>(null);
   const latest = useRef(props);
+  // oxlint-disable-next-line react/refs -- native gesture callbacks read fresh list inputs without recreating the recognizer mid-drag.
   latest.current = props;
 
   const controller = useMemo<ThreadListDragController>(() => {
@@ -381,7 +385,7 @@ export function ThreadListDragSurface(props: {
         action:
           destination?.section === undefined
             ? null
-            : threadDragAction(current.section, destination.section),
+            : threadDragAction(current.section, destination.section, m),
       });
     };
     const autoScroll = () => {
@@ -445,7 +449,7 @@ export function ThreadListDragSurface(props: {
           return;
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         const configs = appAtomRegistry.get(environmentServerConfigsAtom);
-        const orderedSource = getThreadListV2OrderedSection({
+        const orderedSource = getThreadListOrderedSection({
           threads: appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
           section: source.section,
           now: new Date().toISOString(),
@@ -543,7 +547,7 @@ export function ThreadListDragSurface(props: {
           });
       },
     };
-  }, [layout, fingerY, previewAnchor, previewBounds]);
+  }, [layout, fingerY, previewAnchor, previewBounds, m]);
   const previewStyle = useAnimatedStyle(() => ({
     transform: [
       {
@@ -559,7 +563,7 @@ export function ThreadListDragSurface(props: {
   // Sections count too: a remote pin keeps the order but changes the drop.
   const orderVersion = props.items
     .map((item) =>
-      item.type === "v2-thread" && isThreadListV2ListItem(item)
+      item.type === "list-thread" && isThreadListRowItem(item)
         ? `${item.key}:${dragSection(item)}`
         : item.key,
     )
@@ -573,6 +577,7 @@ export function ThreadListDragSurface(props: {
     layout.set(null);
     setHeldKey(null);
     setPreview(null);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the order and dimensions intentionally invalidate the drag-start layout.
   }, [orderVersion, window.width, window.height, layout]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the pending autoscroll animation frame on unmount
   useEffect(
@@ -616,15 +621,14 @@ export function ThreadListDragSurface(props: {
           >
             <Text numberOfLines={1} className="flex-1 text-sm">
               {undo.expectedSection === "settled"
-                ? "Settled"
+                ? gt`Settled ${{ title: undo.thread.title }}`
                 : undo.expectedSection === "pinned"
-                  ? "Pinned"
-                  : "Unpinned"}{" "}
-              {undo.thread.title}
+                  ? gt`Pinned ${{ title: undo.thread.title }}`
+                  : gt`Unpinned ${{ title: undo.thread.title }}`}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Undo move of ${undo.thread.title}`}
+              accessibilityLabel={gt`Undo move of ${{ title: undo.thread.title }}`}
               disabled={undo.busy || undo.fingerprint === null}
               className="min-h-11 justify-center px-2 disabled:opacity-40"
               onPress={() => {
@@ -651,7 +655,9 @@ export function ThreadListDragSurface(props: {
                   });
               }}
             >
-              <Text className="font-t3-medium text-primary-text">Undo</Text>
+              <Text className="font-t3-medium text-primary-text">
+                <T>Undo</T>
+              </Text>
             </Pressable>
           </View>
         ) : null}
@@ -695,6 +701,7 @@ export function useThreadListDragTarget(input: {
   const enabled = input.enabled && controller !== null;
   const row = useAnimatedRef<ViewInstance>();
   const latest = useRef(input);
+  // oxlint-disable-next-line react/refs -- the native gesture holds stable callbacks across updates to a recycled row.
   latest.current = input;
   const fallbackFinger = useSharedValue(0);
   const fingerY = drag?.fingerY ?? fallbackFinger;
@@ -722,6 +729,7 @@ export function useThreadListDragTarget(input: {
   );
   const gesture = useMemo(
     () =>
+      // oxlint-disable-next-line react/capitalized-calls -- Gesture.Pan is the native recognizer factory.
       Gesture.Pan()
         .enabled(enabled)
         .manualActivation(true)
@@ -733,6 +741,7 @@ export function useThreadListDragTarget(input: {
             return;
           }
           menuOpen.set(false);
+          // oxlint-disable-next-line react/purity -- the native touch callback starts the hold timer after render.
           touch.set({ time: Date.now(), x: point.absoluteX, y: point.absoluteY, active: false });
         })
         .onTouchesMove((event, manager) => {
@@ -746,6 +755,7 @@ export function useThreadListDragTarget(input: {
             point.absoluteX - touch.value.x,
             point.absoluteY - touch.value.y,
           );
+          // oxlint-disable-next-line react/purity -- the native move callback compares event time to the hold timer.
           if (Date.now() - touch.value.time < HOLD_MS) {
             if (distance > 10) manager.fail();
           } else if (distance > LIFT_SLOP) manager.activate();
@@ -756,6 +766,7 @@ export function useThreadListDragTarget(input: {
         .onTouchesCancelled((_, manager) => {
           if (!touch.value.active) manager.fail();
         })
+        // oxlint-disable-next-line react/refs -- the native start worklet measures the row after activation.
         .onStart((event) => {
           if (menuOpen.value) return;
           touch.modify((value) => {
@@ -770,6 +781,7 @@ export function useThreadListDragTarget(input: {
         .onUpdate((event) => {
           fingerY.set(event.absoluteY);
         })
+        // oxlint-disable-next-line react/refs -- the native finalizer calls the JS cleanup after the gesture ends.
         .onFinalize((_, success) => {
           runOnJS(callbacks.end)(!success || menuOpen.value);
         }),
@@ -796,7 +808,7 @@ export function useThreadListDragTarget(input: {
     };
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- ends the native drag gesture when its row unmounts or changes key
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync, react/exhaustive-effect-dependencies -- ends the native gesture when its row unmounts or changes key
   useEffect(() => () => callbacks.end(true), [input.itemKey, callbacks]);
   const onMenuOpen = useMemo(
     () => () => {

@@ -2,13 +2,13 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { useCallback } from "react";
 
 import { scopedThreadKey } from "../../lib/scopedEntities";
-import type { ThreadListV2ListItem } from "../threads/threadListV2";
+import type { ThreadListRowItem } from "../threads/threadList";
 import {
   useHardwareKeyboardCommand,
   type HardwareKeyboardCommand,
 } from "./hardwareKeyboardCommands";
 
-type ThreadShortcutListItem = ThreadListV2ListItem | { readonly type: "v2-show-more" };
+type ThreadShortcutListItem = ThreadListRowItem | { readonly type: "list-show-more" };
 
 const THREAD_TRAVERSAL_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [
   "thread.previous",
@@ -25,7 +25,7 @@ export function adjacentThreadTarget(
   selectedThreadKey: string | null,
   direction: "previous" | "next",
 ) {
-  const threads = items.flatMap((item) => (item.type === "v2-thread" ? [item.item.thread] : []));
+  const threads = items.flatMap((item) => (item.type === "list-thread" ? [item.item.thread] : []));
   if (selectedThreadKey === null) {
     return (direction === "previous" ? threads.at(-1) : threads[0]) ?? null;
   }

@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Core listens on a Unix socket.
 import * as NodeNet from "node:net";
 
 import {

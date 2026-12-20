@@ -10,7 +10,7 @@ import type * as Effect from "effect/Effect";
 import type * as Stream from "effect/Stream";
 import type * as Scope from "effect/Scope";
 
-import type { ProviderAdapterV2Error } from "./ProviderAdapter.ts";
+import type { ProviderAdapterError } from "./ProviderAdapter.ts";
 
 export interface VoiceCompanionInput {
   readonly threadId: ThreadId;
@@ -29,42 +29,42 @@ export interface VoiceCompanionHandle {
   readonly start: (
     sdp: string,
     options: RealtimeVoiceOptions,
-  ) => Effect.Effect<string, ProviderAdapterV2Error>;
-  readonly listVoices: Effect.Effect<ProviderRealtimeVoiceListResult, ProviderAdapterV2Error>;
-  readonly context: (text: string) => Effect.Effect<void, ProviderAdapterV2Error>;
-  readonly speak: (text: string) => Effect.Effect<void, ProviderAdapterV2Error>;
-  readonly events: Stream.Stream<ProviderRealtimeVoiceEvent, ProviderAdapterV2Error>;
-  readonly stop: Effect.Effect<void, ProviderAdapterV2Error>;
+  ) => Effect.Effect<string, ProviderAdapterError>;
+  readonly listVoices: Effect.Effect<ProviderRealtimeVoiceListResult, ProviderAdapterError>;
+  readonly context: (text: string) => Effect.Effect<void, ProviderAdapterError>;
+  readonly speak: (text: string) => Effect.Effect<void, ProviderAdapterError>;
+  readonly events: Stream.Stream<ProviderRealtimeVoiceEvent, ProviderAdapterError>;
+  readonly stop: Effect.Effect<void, ProviderAdapterError>;
 }
 
 export type OpenVoiceCompanion = (
   input: VoiceCompanionInput,
-) => Effect.Effect<VoiceCompanionHandle, ProviderAdapterV2Error, Scope.Scope>;
+) => Effect.Effect<VoiceCompanionHandle, ProviderAdapterError, Scope.Scope>;
 
 /**
  * Fold's live realtime voice methods of a provider session runtime, which
- * `ProviderAdapterV2SessionRuntime` extends. Providers with a realtime voice
+ * `ProviderAdapterSessionRuntime` extends. Providers with a realtime voice
  * channel for a thread (Codex) expose them; absent means the driver has no
  * voice support.
  */
-export interface ProviderAdapterV2RealtimeVoice {
+export interface ProviderAdapterRealtimeVoice {
   readonly listRealtimeVoices?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
-  }) => Effect.Effect<ProviderRealtimeVoiceListResult, ProviderAdapterV2Error>;
+  }) => Effect.Effect<ProviderRealtimeVoiceListResult, ProviderAdapterError>;
   readonly appendRealtimeVoiceContext?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
     readonly callId: string;
     readonly text: string;
-  }) => Effect.Effect<void, ProviderAdapterV2Error>;
+  }) => Effect.Effect<void, ProviderAdapterError>;
   readonly realtimeVoiceEvents?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
-  }) => Stream.Stream<ProviderRealtimeVoiceEvent, ProviderAdapterV2Error>;
+  }) => Stream.Stream<ProviderRealtimeVoiceEvent, ProviderAdapterError>;
   readonly startRealtimeVoice?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
     readonly sdp: string;
     readonly options?: RealtimeVoiceOptions;
-  }) => Effect.Effect<{ readonly sdp: string }, ProviderAdapterV2Error>;
+  }) => Effect.Effect<{ readonly sdp: string }, ProviderAdapterError>;
   readonly stopRealtimeVoice?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
-  }) => Effect.Effect<void, ProviderAdapterV2Error>;
+  }) => Effect.Effect<void, ProviderAdapterError>;
 }

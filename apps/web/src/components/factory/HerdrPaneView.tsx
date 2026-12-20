@@ -1,4 +1,6 @@
 import type { DesktopHerdrAttachInput } from "@t3tools/contracts";
+import { msg, T, useGT, useMessages } from "gt-react";
+import type { MessageResolver } from "../../i18n/messages";
 import { EyeIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +14,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings } from "../../hooks/useSettings";
 import { ensureLocalApi } from "../../localApi";
 import { randomUUID } from "~/lib/utils";
-import { GhosttyTerminalSurface } from "../../terminal/ghostty/surface";
+import { GhosttyTerminalSurface } from "@t3tools/terminal-ghostty/surface";
 import { terminalThemeFromApp } from "../ThreadTerminalDrawer";
 import { Button } from "../ui/button";
 
@@ -42,7 +44,7 @@ export function HerdrPaneView(props: PaneProps) {
   if (!window.desktopBridge?.herdrAttach)
     return (
       <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-        Live terminals need the desktop app.
+        <T>Live terminals need the desktop app.</T>
       </div>
     );
   return <LivePane key={attempt} {...props} onReconnect={() => setAttempt(attempt + 1)} />;
@@ -62,6 +64,8 @@ function LivePane({
   readOnly,
   onReconnect,
 }: PaneProps & { readonly onReconnect: () => void }) {
+  const gt = useGT();
+  const messages = useMessages();
   const mountRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<GhosttyTerminalSurface | null>(null);
   const [status, setStatus] = useState<PaneStatus>({ kind: "connecting" });
@@ -113,7 +117,7 @@ function LivePane({
         surface?.setSharedGrid({ cols: event.cols, rows: event.rows });
       else {
         opened = false;
-        setStatus({ kind: "closed", reason: closedReason(event.reason) });
+        setStatus({ kind: "closed", reason: event.reason });
       }
     });
     const onFocus = () => opened && !readOnly && send({ streamId, type: "focus", focused: true });
@@ -185,7 +189,7 @@ function LivePane({
         if (!disposed)
           setStatus({
             kind: "closed",
-            reason: closedReason(cause instanceof Error ? cause.message : ""),
+            reason: cause instanceof Error ? cause.message : "",
           });
       });
     return () => {
@@ -205,24 +209,24 @@ function LivePane({
       <div
         ref={mountRef}
         data-herdr-terminal=""
-        aria-label={`${label} terminal`}
+        aria-label={gt`${{ label }} terminal`}
         className="relative min-h-0 flex-1 overflow-hidden"
       />
       {readOnly && status.kind === "open" ? (
         <span className="pointer-events-none absolute top-2 right-4 flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
           <EyeIcon className="size-3" />
-          Watching
+          <T>Watching</T>
         </span>
       ) : null}
       {status.kind !== "open" ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 text-sm text-muted-foreground">
           {status.kind === "connecting" ? (
-            <p role="status">Attaching to {label}…</p>
+            <p role="status">{gt`Attaching to ${{ label }}…`}</p>
           ) : (
             <>
-              <p role="alert">{status.reason}</p>
+              <p role="alert">{closedReason(status.reason, messages)}</p>
               <Button size="sm" variant="outline" onClick={onReconnect}>
-                Reconnect
+                <T>Reconnect</T>
               </Button>
             </>
           )}
@@ -232,10 +236,10 @@ function LivePane({
   );
 }
 
-function closedReason(reason: string) {
+function closedReason(reason: string, resolve: MessageResolver) {
   // Electron prefixes invoke failures with its own channel and error name.
   const message = reason.replace(/^Error invoking remote method '[^']+': (\w+: )?/, "").trim();
-  if (message === "" || message === "ended") return "The terminal stream ended.";
-  if (message === "detached") return "Detached from the terminal.";
+  if (message === "" || message === "ended") return resolve(msg("The terminal stream ended."));
+  if (message === "detached") return resolve(msg("Detached from the terminal."));
   return message;
 }

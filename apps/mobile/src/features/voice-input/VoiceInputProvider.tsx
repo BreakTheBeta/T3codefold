@@ -1,9 +1,10 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useMessages } from "gt-react-native";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { AudioModule, RecordingPresets, type RecordingStatus } from "expo-audio";
 import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { Effect } from "effect";
 import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
@@ -21,6 +22,7 @@ import { createVoiceRecorder } from "../../native/voiceRecorder";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { getNativeShowcaseScene } from "../showcase/nativeShowcaseScene";
 import {
+  resolveVoiceInputState,
   voiceInputBlocksSubmission,
   type VoiceTranscriber,
 } from "@t3tools/client-runtime/voice-input";
@@ -29,8 +31,15 @@ import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { VoiceInputSession } from "./voiceInputSession";
 import { StreamingVoiceInputSession } from "./streamingVoiceInputSession";
 import { createVoiceRecordingPermission } from "./voiceRecordingPermission";
-import { voiceRouteAtom } from "./voiceDestination";
+import {
+  cloudVoiceKeysAtom,
+  voiceGrantAtom,
+  voiceRouteAtom,
+  voiceSpeechStatusAtom,
+} from "./voiceDestination";
+import { subscribeAppActive } from "../../lib/appState";
 import { makePermissionStatusAtom } from "../../lib/permissionStatusAtom";
+import { whenLaunchSettled } from "../../lib/launchSettled";
 import {
   acquireAudioSession,
   activateAudioSession,
@@ -59,16 +68,52 @@ function keepScreenAwake(tag: string): () => void {
 export const deviceMicrophoneOrder = (saved?: ReadonlyArray<MicrophoneEntry>) =>
   microphoneOrder(saved, Platform.OS === "android" ? "android" : "ios");
 
-/** "checking" until the first availability probe settles; re-probed on foreground. */
+/**
+ * "checking" until the first availability probe settles; re-probed on foreground. The Android
+ * probe binds Google's speech service, so it waits until the launch splash is gone.
+ */
 export const localVoiceTranscriberAtom = makePermissionStatusAtom<
   VoiceTranscriber | null | "checking"
 >({
   label: "mobile:voice-input:transcriber",
   initial: "checking",
-  read: () => getLocalVoiceTranscriber().catch(() => null),
+  read: async () => {
+    if (Platform.OS === "android") await whenLaunchSettled();
+    return getLocalVoiceTranscriber().catch(() => null);
+  },
 }).pipe(Atom.keepAlive);
 
-const voiceInputAvailableAtom = Atom.make((get) => {
+export const rawAudioChoiceAtom = Atom.make((get) => {
+  const preferences = get(mobilePreferencesAtom);
+  return AsyncResult.isSuccess(preferences) && preferences.value.dictationEnabled !== false
+    ? preferences.value.rawAudioEnabled
+    : false;
+});
+
+const dictationEnabledAtom = Atom.make((get) => {
+  const preferences = get(mobilePreferencesAtom);
+  if (!AsyncResult.isSuccess(preferences) || preferences.value.dictationEnabled === false)
+    return false;
+  const destination = get(voiceGrantAtom)?.destination;
+  if (!destination) return true;
+  if (destination.kind === "cloud") {
+    const keysAtom = cloudVoiceKeysAtom(destination.environmentId);
+    const keys = get(keysAtom);
+    if (!AsyncResult.isSuccess(keys) || keys.value?.[destination.provider]) return true;
+    if (!keys.waiting) get.addFinalizer(subscribeAppActive(() => get.refresh(keysAtom)));
+    return false;
+  }
+  const statusAtom = voiceSpeechStatusAtom(destination.environmentId);
+  const result = get(statusAtom);
+  const status = AsyncResult.getOrElse(result, () => null);
+  if (!status?.supported || status.state !== "missing-model") return status?.supported ?? true;
+  if (!result.waiting) get.addFinalizer(subscribeAppActive(() => get.refresh(statusAtom)));
+  return false;
+});
+
+export const voiceInputAvailableAtom = Atom.make((get) => {
+  if (!get(dictationEnabledAtom)) return false;
+  if (getNativeShowcaseScene() !== null) return true;
   const route = get(voiceRouteAtom);
   if (route) return route.transcriber !== null;
   const transcriber = get(localVoiceTranscriberAtom);
@@ -96,7 +141,10 @@ export const voiceInputAtom = Atom.make((get) => {
     streamingSession?.appMovedToBackground();
   });
   const recorder = createLazyVoiceRecorder({
-    getDestination: () => (registry.get(voiceRouteAtom) === null ? "local" : "environment"),
+    getDestination: () =>
+      session.getSnapshot().rawAudio || registry.get(voiceRouteAtom) !== null
+        ? "environment"
+        : "local",
     create: (destination) =>
       destination === "local"
         ? createVoiceRecorder(VOICE_RECORDING_OPTIONS)
@@ -139,6 +187,8 @@ export const voiceInputAtom = Atom.make((get) => {
   };
   const session: VoiceInputSession = new VoiceInputSession({
     recorder,
+    canStart: (rawAudio) =>
+      rawAudio ? registry.get(rawAudioChoiceAtom) === true : registry.get(voiceInputAvailableAtom),
     getTranscriber: () => {
       const route = registry.get(voiceRouteAtom);
       if (route) return route.transcriber;
@@ -163,7 +213,11 @@ export const voiceInputAtom = Atom.make((get) => {
           : null;
         const builtInMicFirst =
           Platform.OS === "ios" && recordingMicrophoneOrder?.[0]?.kind === "builtIn";
-        await activateAudioSession(token, { allowBluetoothRecording: !builtInMicFirst });
+        // iOS doNotMix adds ~800 ms to AVAudioSession.setActive(true) even when idle.
+        await activateAudioSession(token, {
+          allowBluetoothRecording: !builtInMicFirst,
+          mixWithOthers: Platform.OS === "ios",
+        });
       } catch (error) {
         await releaseAudioSession(token).catch(() => {});
         throw error;
@@ -182,8 +236,26 @@ export const voiceInputAtom = Atom.make((get) => {
     ? new StreamingVoiceInputSession(localDictation, () => {}, recordingActivity)
     : null;
   get.subscribe(voiceRouteAtom, () => {
-    session.controller.cancel();
+    if (!session.getSnapshot().rawAudio) session.controller.cancel();
     streamingSession?.cancel();
+  });
+  get.subscribe(dictationEnabledAtom, (enabled) => {
+    if (!enabled) streamingSession?.cancel();
+  });
+  get.subscribe(rawAudioChoiceAtom, (enabled) => {
+    const { rawAudio, state } = session.getSnapshot();
+    if (!enabled && rawAudio && (state.phase === "preparing" || state.phase === "error")) {
+      session.controller.cancel();
+    }
+  });
+  get.subscribe(voiceInputAvailableAtom, (available) => {
+    if (
+      !available &&
+      !session.getSnapshot().rawAudio &&
+      session.controller.currentState.phase === "preparing"
+    ) {
+      session.controller.cancel();
+    }
   });
   get.addFinalizer(() => {
     permission.dispose();
@@ -200,29 +272,55 @@ export function useLiveCallAudioSession() {
   return { ...dictation, setLiveCallActive };
 }
 
-export function useGlobalVoiceInput() {
+const getNoStream = () => null;
+const subscribeToNothing = () => () => {};
+
+export function useGlobalVoiceInput(rawAudio = false) {
   const liveCallActive = useAtomValue(liveCallActiveAtom);
   const voiceInput = useLiveCallAudioSession();
   const route = useAtomValue(voiceRouteAtom);
-  const session =
-    route === null && voiceInput.streamingSession
-      ? voiceInput.streamingSession
-      : voiceInput.session;
+  const recorded = useSyncExternalStore(
+    voiceInput.session.subscribe,
+    voiceInput.session.getSnapshot,
+  );
+  const streamingSession = voiceInput.streamingSession;
+  const streaming = useSyncExternalStore(
+    streamingSession?.subscribe ?? subscribeToNothing,
+    streamingSession?.getSnapshot ?? getNoStream,
+  );
+  const wantsStreaming = !rawAudio && route === null && recorded.state.phase === "idle";
+  const useStreaming =
+    streamingSession !== null &&
+    streaming !== null &&
+    (voiceInputBlocksSubmission(streaming.state) || wantsStreaming);
+  const session = useStreaming ? streamingSession : voiceInput.session;
+  const snapshot = useStreaming ? streaming : recorded;
   const { audioLevels } = voiceInput;
+  const dictationEnabled = useAtomValue(dictationEnabledAtom);
   const isTranscriberAvailable = useAtomValue(voiceInputAvailableAtom);
-  const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const m = useMessages();
+  const isAvailable =
+    !liveCallActive &&
+    (isTranscriberAvailable ||
+      (dictationEnabled && route === null && streamingSession !== null) ||
+      getNativeShowcaseScene() !== null);
   return {
     ...snapshot,
-    isAvailable:
-      !liveCallActive &&
-      (isTranscriberAvailable ||
-        (route === null && voiceInput.streamingSession !== null) ||
-        getNativeShowcaseScene() !== null),
+    state: resolveVoiceInputState(snapshot.state, m),
+    ownerFocused: snapshot.ownerKey !== null && snapshot.focusedOwners.has(snapshot.ownerKey),
+    isAvailable,
+    liveCallActive,
+    useStreaming,
     setLiveCallActive: voiceInput.setLiveCallActive,
+    canRetry: !snapshot.rawAudio && isAvailable,
     audioLevels,
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session,
     stop: () => session.controller.stop(),
-    cancel: () => session.controller.cancel(),
+    cancel: useCallback(() => {
+      if (snapshot.state.phase === "error" && session.getSnapshot().state !== snapshot.state)
+        return;
+      session.cancel(snapshot.ownerKey);
+    }, [session, snapshot.ownerKey, snapshot.state]),
   };
 }

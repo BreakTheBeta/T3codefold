@@ -24,6 +24,7 @@ import { EnvironmentSupervisor } from "../connection/supervisor.ts";
 import { EnvironmentCacheStore } from "../platform/persistence.ts";
 import type { RpcSession } from "../rpc/session.ts";
 
+import { EnvironmentServers } from "./environmentServers.ts";
 import { createServerEnvironmentAtoms } from "./server.ts";
 
 vi.mock("./session.ts", () => ({
@@ -110,6 +111,16 @@ it.effect("routes Factory switches and live boards independently for two connect
         Layer.mergeAll(
           Layer.succeed(EnvironmentRegistry, connections),
           Layer.succeed(EnvironmentCacheStore, {} as EnvironmentCacheStore["Service"]),
+          Layer.succeed(EnvironmentServers, {
+            subscription: {},
+            projection: () => Stream.never,
+            config: () => Stream.succeed(null),
+            lifecycle: () => Stream.never,
+            workspaceSnapshots: () => Stream.succeed([]),
+            skillMentions: () => Stream.succeed([]),
+            registrationToken: () => Effect.succeed(0),
+            recordProviderRefresh: () => Effect.void,
+          }),
         ),
       );
       const registry = AtomRegistry.make();

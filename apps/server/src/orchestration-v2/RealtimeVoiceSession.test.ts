@@ -11,10 +11,10 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
-import type { ProviderAdapterV2SessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
+import type { ProviderAdapterSessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeRealtimeVoiceSessionResolver } from "./RealtimeVoiceSession.ts";
-class TestRuntime extends Context.Service<TestRuntime, ProviderAdapterV2SessionRuntime>()(
+class TestRuntime extends Context.Service<TestRuntime, ProviderAdapterSessionRuntime>()(
   "t3/orchestration-v2/RealtimeVoiceSession.test/TestRuntime",
 ) {}
 const threadId = ThreadId.make("voice-thread");
@@ -47,7 +47,7 @@ const savedSession = {
   status: "stopped" as const,
   cwd: "/tmp/voice-workspace",
   model: "gpt-test",
-  capabilities: CodexProviderCapabilitiesV2,
+  capabilities: CodexProviderCapabilities,
   createdAt: now,
   updatedAt: now,
   lastError: null,

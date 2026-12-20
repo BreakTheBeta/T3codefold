@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Generate an opaque lease ID for each Core viewer.
+// oxlint-disable effecttsgo/node-builtin-import -- Generate an opaque lease ID for each Core viewer.
 import * as NodeCrypto from "node:crypto";
 import {
   HerdrConnectError,

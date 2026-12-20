@@ -176,12 +176,15 @@ it("captures focused dictation, cancels async startup before popup unwind, and n
   const starting = new Promise<void>((resolve) => {
     finishStart = resolve;
   });
+  const stop = vi.fn(async () => {});
+  const cancel = vi.fn();
   const speech = {
     available: true,
     state: { phase: "idle" as const, error: null, errorAction: null },
     start: vi.fn(() => starting),
-    stop: vi.fn(async () => {}),
-    cancel: vi.fn(),
+    stop,
+    cancel,
+    bindRecording: () => ({ stop, cancel }),
   };
   const hint = vi.fn();
   const close = vi.fn();

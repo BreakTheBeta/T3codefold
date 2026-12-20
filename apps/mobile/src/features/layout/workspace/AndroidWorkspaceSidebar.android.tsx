@@ -65,7 +65,12 @@ export function AndroidWorkspaceSidebar() {
           onPress={() => openWorkspaceTab("settings")}
         />
       </View>
-      <AndroidHomeFabLayout sidebar disabled={coveredByPage} onStartNewTask={startNewTask}>
+      <AndroidHomeFabLayout
+        sidebar
+        keepSidebarFab
+        disabled={coveredByPage}
+        onStartNewTask={startNewTask}
+      >
         <WorkspaceTabPanes
           tabs={NAVIGATION_TAB_ORDER}
           selected={selectedTab}

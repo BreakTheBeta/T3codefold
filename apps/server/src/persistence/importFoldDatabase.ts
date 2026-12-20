@@ -11,7 +11,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import * as EventStore from "../orchestration-v2/EventStore.ts";
 // A legacy Fold database keeps its full event log, so a one-time replay is valid here.
-import * as ProjectionReplay from "../orchestration-v2/testkit/ProjectionReplay.ts";
+import * as ProjectionReplay from "../../testkit/ProjectionReplay.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import { FOLD_MIGRATIONS_TABLE, runFoldMigrations } from "./FoldMigrations.ts";
 import { migrationManifest, runMigrations } from "./Migrations.ts";

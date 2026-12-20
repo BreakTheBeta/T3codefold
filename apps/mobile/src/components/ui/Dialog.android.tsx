@@ -5,14 +5,14 @@ import { ControllerConsole } from "../../features/controller/ControllerConsole";
 import { ControllerTextInput } from "./ControllerTextInput";
 import { AppText } from "./AppText";
 import { Button as AppButton } from "./Button";
-import { msg, useGT } from "gt-react-native";
-import { m } from "../../i18n/messages";
+import { msg, useGT, useMessages } from "gt-react-native";
 import type { Alert, AlertButton } from "react-native";
 import type { ConfirmDialogRequest, TextInputDialogRequest } from "./Dialog.types";
 
 export type { ConfirmDialogRequest, TextInputDialogRequest } from "./Dialog.types";
 
 type AlertRequest = {
+  readonly choiceList?: boolean;
   readonly title: Parameters<typeof Alert.alert>[0];
   readonly message: Parameters<typeof Alert.alert>[1];
   readonly buttons: Parameters<typeof Alert.alert>[2];
@@ -69,13 +69,19 @@ function getPresented() {
 }
 
 export function alert(...[title, message, buttons, options]: Parameters<typeof Alert.alert>): void {
-  const actions = buttons?.length ? buttons.slice(0, 3) : [{ text: m(msg("OK")) }];
-  const normalized = actions.map((action, index) =>
-    index === actions.length - 1 ? { ...action, text: action.text || m(msg("OK")) } : action,
-  );
+  submitRequest({ kind: "alert", request: { title, message, buttons, options } });
+}
+
+export function choose(title: string, choices: readonly AlertButton[]): void {
   submitRequest({
     kind: "alert",
-    request: { title, message, buttons: normalized, options },
+    request: {
+      title,
+      message: undefined,
+      choiceList: true,
+      buttons: [...choices],
+      options: { cancelable: true },
+    },
   });
 }
 
@@ -88,7 +94,7 @@ export function prompt(request: TextInputDialogRequest): void {
 }
 
 export function Host() {
-  const gt = useGT();
+  const m = useMessages();
   const presented = useSyncExternalStore(subscribe, getPresented, getPresented);
 
   const handleCancel = () => {
@@ -106,6 +112,12 @@ export function Host() {
   };
 
   if (presented?.kind === "alert") {
+    const choices = presented.request.buttons;
+    const actions: AlertButton[] = presented.request.choiceList
+      ? [...(choices ?? []), { text: m(msg("Cancel")), style: "cancel" }]
+      : choices?.length
+        ? choices.slice(0, 3)
+        : [{}];
     return (
       <DialogPresentation
         key={presented.id}
@@ -114,7 +126,10 @@ export function Host() {
           message: presented.request.message ?? undefined,
           confirmText: "",
         }}
-        alertActions={presented.request.buttons ?? [{ text: gt`OK` }]}
+        alertActions={actions.map((action, index) =>
+          index === actions.length - 1 ? { ...action, text: action.text || m(msg("OK")) } : action,
+        )}
+        choiceList={presented.request.choiceList === true}
         dismissable={presented.request.options?.cancelable ?? false}
         onAlertAction={(action) => {
           dismiss(presented.id);
@@ -218,7 +233,14 @@ function DialogPresentation(props: DialogPresentationProps) {
                 <AppText>{props.request.message}</AppText>
               </ScrollView>
             ) : null}
-            <View className="flex-row flex-wrap justify-end gap-3">
+            <ScrollView
+              className="shrink"
+              keyboardShouldPersistTaps="handled"
+              scrollEnabled={props.choiceList === true}
+              contentContainerClassName={
+                props.choiceList ? "gap-2" : "flex-row flex-wrap justify-end gap-3"
+              }
+            >
               {actions.map((action, index) => (
                 <AppButton
                   key={`${action.text}:${action.style ?? "default"}`}
@@ -236,7 +258,7 @@ function DialogPresentation(props: DialogPresentationProps) {
                   }
                 />
               ))}
-            </View>
+            </ScrollView>
           </View>
         </View>
       </ControllerConsole>
@@ -245,6 +267,7 @@ function DialogPresentation(props: DialogPresentationProps) {
 }
 
 interface DialogPresentationProps {
+  readonly choiceList?: boolean;
   readonly alertActions?: readonly AlertButton[];
   readonly onAlertAction?: (action: AlertButton) => void;
   readonly dismissable?: boolean;

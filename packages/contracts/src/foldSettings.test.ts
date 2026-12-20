@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
-import { ClientSettingsPatch, ClientSettingsSchema } from "./settings.ts";
+import { FoldClientSettingsPatchFields } from "./foldSettings.ts";
+import { ClientSettingsSchema } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
-const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
+const decodeClientSettingsPatch = Schema.decodeUnknownSync(
+  Schema.Struct(FoldClientSettingsPatchFields),
+);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 
 describe("ClientSettings Fold fields", () => {

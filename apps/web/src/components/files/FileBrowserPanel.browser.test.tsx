@@ -85,7 +85,7 @@ describe("FileBrowserPanel", () => {
     const controller = createDomController(document, vi.fn(), vi.fn());
     using _clear = { [Symbol.dispose]: () => controller.clear() };
     await act(() => controller.dispatch("activate"));
-    expect(open).toHaveBeenCalledWith("README.md");
+    expect(open).toHaveBeenCalledWith("README.md", "preview");
     await act(() => controller.dispatch("up"));
     expect(
       document.activeElement?.shadowRoot?.activeElement?.getAttribute("data-item-path"),
@@ -127,6 +127,29 @@ describe("FileBrowserPanel", () => {
     // The selection stays put, so reopening the selected file must not depend on a selection change.
     row.click();
     await vi.waitFor(() => expect(onOpenFile).toHaveBeenCalledTimes(2));
+  });
+
+  it("search keeps typed spaces and casing while filtering", async () => {
+    using _listing = withDirectoryListing([...entries, { path: "my notes.md", kind: "file" }]);
+    await using _screen = await render(
+      <FileBrowserPanel
+        environmentId={EnvironmentId.make("env-files")}
+        cwd="/repo-search-spaces"
+        projectName="repo"
+        selectedPath={null}
+        selectedPathRevealId={0}
+        onOpenFile={() => {}}
+        workspaceMutationId={null}
+      />,
+    );
+    const search = page.getByRole("searchbox", { name: "Search repo files" });
+    await userEvent.type(search, "My notes");
+
+    await expect.element(search).toHaveValue("My notes");
+    await vi.waitFor(() => {
+      expect(findTreeRow("my notes.md")).not.toBeNull();
+      expect(findTreeRow("README.md")).toBeNull();
+    });
   });
 
   it("keeps an open search accurate when a very large folder listing arrives", async () => {

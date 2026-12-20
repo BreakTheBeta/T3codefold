@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - The open deadline times a raw socket handshake outside an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- The open deadline times a raw socket handshake outside an Effect runtime.
 import type {
   DesktopHerdrAttachEvent,
   DesktopHerdrAttachInput,

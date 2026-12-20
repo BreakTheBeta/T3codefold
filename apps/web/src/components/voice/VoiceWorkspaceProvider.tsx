@@ -1,5 +1,5 @@
 import { T, useGT, useMessages } from "gt-react";
-import { m } from "../../i18n/messages";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { SettingsRow, SettingsSection } from "../settings/settingsLayout";
@@ -32,7 +32,7 @@ import {
 import { createRealtimeVoiceEnvironmentAtoms } from "@t3tools/client-runtime/state/realtime-voice";
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useThreadShells, useServerConfigs } from "../../state/entities";
+import { useQuietThreadShells, useThreadShell, useServerConfigs } from "../../state/entities";
 import { openWebVoiceMedia } from "../../hooks/codexVoiceMedia";
 
 const realtimeVoiceEnvironment = createRealtimeVoiceEnvironmentAtoms(connectionAtomRuntime);
@@ -93,11 +93,11 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
   const context = useAtomCommand(realtimeVoiceEnvironment.appendRealtimeVoiceContext, {
     reportFailure: false,
   });
+  const messages = useMessages();
   const [workspace] = useState(
     () =>
       new VoiceWorkspace(
         {
-          resolve: m,
           createCallId: randomUUID,
           openMedia: openWebVoiceMedia,
           startRemote: async (target, sdp, callId, voice) =>
@@ -164,6 +164,8 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
       ),
   );
   const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- voice callbacks can outlive a locale change
+  useEffect(() => workspace.setMessageResolver(messages), [workspace, messages]);
   const keybindings = withDefaultVoiceKeybindings(serverKeybindings);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the window keyboard listener in step with the workspace and configured shortcuts
   useEffect(() => {
@@ -181,7 +183,7 @@ export function VoiceWorkspaceProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [workspace, keybindings]);
   const state = useSyncExternalStore(workspace.subscribe, workspace.getSnapshot);
-  const shells = useThreadShells();
+  const shells = useQuietThreadShells();
   const configs = useServerConfigs();
   const providersByEnvironment = useEnvironmentProviders();
   const targets = shells
@@ -378,11 +380,9 @@ function VoicePanel() {
   const gt = useGT();
   const { workspace, state } = useVoiceWorkspace();
   const [expanded, setExpanded] = useState(false);
-  const shells = useThreadShells();
   const active = state.voice.status !== "idle" && state.voice.status !== "error";
-  const target = shells.find(
-    (shell) =>
-      shell.environmentId === state.target?.environmentId && shell.id === state.target?.threadId,
+  const target = useThreadShell(
+    state.target ? scopeThreadRef(state.target.environmentId, state.target.threadId) : null,
   );
   if (!active && !state.notice && !state.voice.error && state.feed.transcripts.length === 0)
     return null;

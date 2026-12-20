@@ -4,7 +4,7 @@ import {
   FleetEnvironmentList,
   NonNegativeInt,
   ProjectId,
-  WsRpcGroup,
+  FoldRpcGroup,
   WS_METHODS,
   type FleetInvokeInput,
   type FleetOperation,
@@ -170,7 +170,7 @@ const withLiveFleet = Effect.fn("withLiveFleet")(function* (
             Layer.provide(Layer.mergeAll(socket, RpcSerialization.layerJson)),
           );
           return yield* Effect.gen(function* () {
-            const rpc = yield* RpcClient.make(WsRpcGroup);
+            const rpc = yield* RpcClient.make(FoldRpcGroup);
             const result = yield* run({
               environments: () => rpc[WS_METHODS.fleetEnvironments]({}),
               invoke: (input) => rpc[WS_METHODS.fleetInvoke](input),

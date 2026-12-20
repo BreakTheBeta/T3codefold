@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- Standalone git hook with subprocesses and terminal diagnostics.
 /**
  * The fork's merge gate. Git runs this before every push (see `.vite-hooks/pre-push`); there is
  * no CI. It checks the workspaces the pushed commits touch plus the workspaces that depend on
@@ -79,7 +79,9 @@ export function planPrePush(input: {
   readonly changedFiles: ReadonlyArray<string>;
   readonly workspaces: ReadonlyArray<Workspace>;
 }): PrePushPlan {
-  const files = input.changedFiles.filter((file) => !file.endsWith(".md"));
+  const files = input.changedFiles.filter(
+    (file) => !file.endsWith(".md") && !file.startsWith(".repos/"),
+  );
   const global = files.some(
     (file) =>
       GLOBAL_FILES.has(file) || GLOBAL_DIRECTORIES.some((directory) => file.startsWith(directory)),
@@ -257,8 +259,8 @@ function lintAddedLines(
   const added = new Map<string, Set<number>>();
   for (const batch of chunks(files)) {
     const result = NodeChildProcess.spawnSync(
-      NodePath.join(repoRoot, "node_modules", ".bin", "vp"),
-      ["lint", "--format", "json", ...batch],
+      process.execPath,
+      [NodePath.join(repoRoot, "scripts", "lint-staged.ts"), "--format", "json", ...batch],
       { cwd: repoRoot, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
     );
     try {
@@ -390,9 +392,10 @@ function main() {
     run(repoRoot, "typecheck", ["run", "--cache", ...filters(plan.typecheck), "typecheck"]);
   }
   // Cached tasks inject a filesystem tracer that breaks browser mock imports, the task cache and
-  // scripts tests that spawn nested `vp run` or inspect NODE_OPTIONS, and ssh's login shells.
+  // scripts tests that spawn nested `vp run` or inspect NODE_OPTIONS, and desktop and SSH login shells.
   // Its native preload also SIGBUSes in React Native test workers.
   const uncachedTests = new Set([
+    "@t3tools/desktop",
     "@t3tools/web",
     "@t3tools/mobile",
     "@t3tools/task-cache",

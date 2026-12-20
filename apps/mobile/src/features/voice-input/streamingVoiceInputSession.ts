@@ -24,6 +24,8 @@ export class StreamingVoiceInputSession {
   private abort: AbortController | null = null;
   private cleanup: Promise<void> = Promise.resolve();
   private generation = 0;
+  private committed = false;
+  private pendingSend: { readonly ownerKey: string; readonly send: () => void } | null = null;
 
   private snapshot: VoiceInputSnapshot = {
     state: IDLE,
@@ -31,6 +33,9 @@ export class StreamingVoiceInputSession {
     label: null,
     elapsedSeconds: 0,
     focusedOwners: new Set(),
+    pendingSendOwnerKey: null,
+    draftHadText: false,
+    rawAudio: false,
   };
   private readonly listeners = new Set<() => void>();
   private levels: ReadonlyArray<number> = Array<number>(VOICE_WAVEFORM_SAMPLE_COUNT).fill(0);
@@ -43,11 +48,17 @@ export class StreamingVoiceInputSession {
   };
   readonly getSnapshot = () => this.snapshot;
   setOwnerFocused(ownerKey: string, focused: boolean) {
-    if (this.snapshot.focusedOwners.has(ownerKey) === focused) return;
+    const dropsSend = !focused && this.pendingSend?.ownerKey === ownerKey;
+    if (dropsSend) this.pendingSend = null;
+    if (this.snapshot.focusedOwners.has(ownerKey) === focused && !dropsSend) return;
     const focusedOwners = new Set(this.snapshot.focusedOwners);
     if (focused) focusedOwners.add(ownerKey);
     else focusedOwners.delete(ownerKey);
-    this.publish({ ...this.snapshot, focusedOwners });
+    this.publish({
+      ...this.snapshot,
+      focusedOwners,
+      pendingSendOwnerKey: this.pendingSend?.ownerKey ?? null,
+    });
   }
 
   constructor(
@@ -73,6 +84,8 @@ export class StreamingVoiceInputSession {
     const generation = ++this.generation;
     this.target = target;
     this.captured = target.readDraft();
+    this.committed = false;
+    this.pendingSend = null;
     const abort = new AbortController();
     this.abort = abort;
     this.setState({ phase: "preparing", error: null, errorAction: null });
@@ -126,7 +139,11 @@ export class StreamingVoiceInputSession {
     try {
       // Keep accepting final phrases until the decoder has flushed.
       await this.backend.stop(true);
-      if (generation === this.generation) this.finish(IDLE);
+      if (generation === this.generation) {
+        const send = this.committed ? this.pendingSend?.send : undefined;
+        this.finish(IDLE);
+        send?.();
+      }
     } catch (error) {
       if (generation === this.generation)
         this.fail(error instanceof Error ? error.message : "Could not finish dictation.");
@@ -137,6 +154,26 @@ export class StreamingVoiceInputSession {
     if (ownerKey !== undefined && ownerKey !== this.ownerKey) return;
     if (this.state.phase === "idle") return;
     this.finish(IDLE);
+  }
+  openDraft() {
+    this.target?.open?.();
+  }
+  dictationEditFor(
+    _ownerKey: string | null,
+  ): ReturnType<import("./voiceInputSession").VoiceInputSession["dictationEditFor"]> {
+    return { idFor: () => undefined, rebase: () => {} };
+  }
+  queueSend(ownerKey: string, send: () => void) {
+    if (
+      ownerKey !== this.ownerKey ||
+      this.pendingSend !== null ||
+      (this.state.phase !== "recording" && this.state.phase !== "transcribing")
+    )
+      return false;
+    this.pendingSend = { ownerKey, send };
+    this.publish({ ...this.snapshot, pendingSendOwnerKey: ownerKey });
+    if (this.state.phase === "recording") void this.stop();
+    return true;
   }
   retry() {
     return this.target ? this.start(this.target) : Promise.resolve();
@@ -161,7 +198,7 @@ export class StreamingVoiceInputSession {
     const current = this.target.readDraft();
     const result = resolveTranscriptCommit(
       this.captured,
-      current?.text === this.captured.text ? current : null,
+      current?.text === this.captured.text ? this.captured : null,
       phrase,
       "en",
     );
@@ -175,6 +212,7 @@ export class StreamingVoiceInputSession {
         return;
       }
       this.captured = { ...next, selection: result.selection };
+      this.committed = true;
     }
   }
   private fail(error: string, errorAction: VoiceInputState["errorAction"] = "retry") {
@@ -185,6 +223,7 @@ export class StreamingVoiceInputSession {
     this.abort?.abort();
     this.abort = null;
     this.captured = null;
+    this.pendingSend = null;
     this.cleanup = this.cleanup.then(() => this.backend.stop(false)).catch(() => {});
     this.setState(state);
   }
@@ -224,6 +263,11 @@ export class StreamingVoiceInputSession {
       state,
       ownerKey: this.ownerKey,
       label: this.label,
+      pendingSendOwnerKey: this.pendingSend?.ownerKey ?? null,
+      draftHadText:
+        state.phase === "preparing" && previousPhase !== "preparing"
+          ? (this.captured?.text.trim().length ?? 0) > 0
+          : this.snapshot.draftHadText,
       elapsedSeconds:
         previousPhase !== state.phase && capturesAudio ? 0 : this.snapshot.elapsedSeconds,
     });
